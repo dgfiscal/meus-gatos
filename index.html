@@ -135,7 +135,7 @@ navigator.storage?.persist?.();
 const EXTRAS={
  telhado:{nome:"🏠 Pula-telhado",titulo:"Pula-telhado de Natal 🏠",regra:"Toque para pular (toque de novo no ar para o pulo duplo). Pegue os presentes e não caia nem bata na chaminé.",quem:"Quem vai pular?",rodar:pulaTelhado},
  memoria:{nome:"🧠 Memória",titulo:"Memória dos gatos 🧠",regra:"Ache todos os pares antes do tempo acabar.",quem:"Quem vai jogar?",rodar:memoria},
- derruba:{nome:"🐾 Derruba",titulo:"Derruba tudo 🐾",regra:"Toque nos enfeites para dar patada. Não encoste na árvore 🎄.",quem:"Quem vai aprontar?",rodar:derrubaTudo}};
+ derruba:{nome:"🐾 Derruba",titulo:"Derruba tudo 🐾",regra:"Dê patadas nos enfeites, faça combo e pare quando aparecer 👀. Não encoste na árvore 🎄.",quem:"Quem vai aprontar?",rodar:derrubaTudo}};
 let nivelSel={},gatoSel=null;
 const liberada=m=>Math.min(19,recs["nivel_"+m]||0);
 function telaExtra(){
@@ -219,25 +219,47 @@ function memoria(c,n,fim){
 }
 
 function derrubaTudo(c,n,fim){
- const cv=tela(),g=cv.getContext("2d"),meta=10+n*2,DUR=30,vida=Math.max(.95,2.3-n*.07),ritmo=Math.max(.34,.75-n*.022),arvore=.12+n*.012;
- const vagas=[];for(const py of[150,265,380])for(const px of[65,180,295])vagas.push({x:px,y:py,o:null});
- let caindo=[],feitos=0,vidas=3,espera=0,pata=null,agora=0;
+ const cv=tela(),g=cv.getContext("2d"),meta=60+n*4,DUR=60,vida=Math.max(2.8,5-n*.12),ritmo=Math.max(.55,1-n*.025),arvore=.12+n*.008;
+ // [desenho, patadas, pontos]
+ const COISAS=[["🔮",1,1],["🕯️",1,1],["🥛",1,1],["☕",1,1],["⛄",1,1],["🏺",2,3],["🎁",3,5]];
+ const vagas=[];for(const py of[165,280,395])for(const px of[65,180,295])vagas.push({x:px,y:py,o:null});
+ let caindo=[],textos=[],cacos=[],pontos=0,vidas=3,espera=0,pata=null,agora=0,combo=0,ultimo=0,olho=7,vendo=0;
+ const dizer=(txt,x,y,cor="#ffd166")=>textos.push({txt,x,y,cor,t:.8});
+ const perde=(x,y,txt)=>{vidas--;combo=0;navigator.vibrate?.(120);dizer(txt,x,y,"#ff6b6b")};
  cv.onpointerdown=e=>{const[x,y]=ponto(cv,e);pata={x,y,t:.18};
-  const v=vagas.find(v=>v.o&&Math.abs(v.x-x)<52&&Math.abs(v.y-28-y)<52);if(!v)return;
-  if(v.o.i==="🎄"){vidas--;navigator.vibrate?.(90)}else{feitos++;caindo.push({x:v.x,y:v.y-28,vx:(v.x<x?-1:1)*(80+Math.random()*120),vy:-180,a:0,i:v.o.i});navigator.vibrate?.(15)}v.o=null};
- cabeca("Fase "+(n+1)+": derrube "+meta+" enfeites em "+DUR+" segundos.",cv);
- laco((dt,t)=>{agora=t;espera-=dt;
-  if(espera<=0){const livres=vagas.filter(v=>!v.o);if(livres.length){const v=livres[Math.random()*livres.length|0];v.o={i:Math.random()<arvore?"🎄":["🔮","🕯️","🥛","🎁","☕","🏺","⛄"][Math.random()*7|0],fim:t+vida}}espera=ritmo}
+  if(vendo>0){perde(180,110,"Te peguei! 🙀");vendo=0;olho=7;return}
+  const v=vagas.find(v=>v.o&&Math.abs(v.x-x)<55&&Math.abs(v.y-28-y)<55);if(!v)return;
+  const o=v.o;
+  if(o.i==="🎄"){perde(v.x,v.y-40,"A árvore não!");v.o=null;return}
+  if(o.i==="⭐"){ultimo=agora;olho+=4;pontos+=3;dizer("⭐ +3 e sossego",v.x,v.y-50);v.o=null;return}
+  o.falta--;o.dx=(v.x<x?-1:1)*9*(o.toques-o.falta);navigator.vibrate?.(15);
+  if(o.falta>0){o.fim=Math.max(o.fim,agora+1.8);o.treme=.25;dizer("tá quase!",v.x,v.y-62,"#cfe9d8");return}
+  combo=agora-ultimo<1.8?combo+1:1;ultimo=agora;
+  const p=o.p*(combo>=5?2:1);pontos+=p;dizer("+"+p+(combo>=3?"  combo "+combo+"!":""),v.x,v.y-62);
+  caindo.push({x:v.x+o.dx,y:v.y-28,vx:(v.x<x?-1:1)*(60+Math.random()*100),vy:-190,a:0,i:o.i});v.o=null};
+ cabeca("Fase "+(n+1)+": faça "+meta+" pontos em 1 minuto. Jarro pede 2 patadas, presente 3. Quando aparecer 👀, PARE!",cv);
+ laco((dt,t)=>{agora=t;
+  if(vendo>0){vendo-=dt;for(const v of vagas)if(v.o)v.o.fim+=dt;ultimo+=dt;if(vendo<=0)olho=6+Math.random()*4}
+  else{olho-=dt;espera-=dt;if(olho<=0)vendo=1.8;
+   if(espera<=0){const livres=vagas.filter(v=>!v.o);if(livres.length){const v=livres[Math.random()*livres.length|0],r=Math.random();
+     const [i,toques,p]=r<arvore?["🎄",1,0]:r>.95?["⭐",1,3]:COISAS[Math.random()*COISAS.length|0];
+     v.o={i,toques,falta:toques,p,dx:0,treme:0,fim:t+vida+(toques-1)*1.2}}espera=ritmo}}
   g.clearRect(0,0,360,520);festa(g,360,520,t);
-  g.fillStyle="#7a4a24";for(const py of[150,265,380])g.fillRect(8,py,344,12);
+  g.fillStyle="#7a4a24";for(const py of[165,280,395])g.fillRect(8,py,344,12);
   g.textAlign="center";g.textBaseline="middle";g.font="46px system-ui";g.fillStyle="#fff";
-  for(const v of vagas){if(v.o&&t>v.o.fim)v.o=null;if(v.o)g.fillText(v.o.i,v.x,v.y-26)}
-  caindo=caindo.filter(o=>{o.vy+=900*dt;o.x+=o.vx*dt;o.y+=o.vy*dt;o.a+=dt*8;g.save();g.translate(o.x,o.y);g.rotate(o.a);g.fillText(o.i,0,0);g.restore();return o.y<560});
-  g.save();g.translate(180,465);gatinho(g,c,t);g.restore();
+  for(const v of vagas){if(v.o&&t>v.o.fim)v.o=null;const o=v.o;if(!o)continue;o.treme-=dt;
+   g.font="46px system-ui";g.fillStyle="#fff";g.fillText(o.i,v.x+o.dx+(o.treme>0?Math.sin(t*60)*4:0),v.y-26)}
+  caindo=caindo.filter(o=>{o.vy+=800*dt;o.x+=o.vx*dt;o.y+=o.vy*dt;o.a+=dt*7;g.save();g.translate(o.x,o.y);g.rotate(o.a);g.font="46px system-ui";g.fillStyle="#fff";g.fillText(o.i,0,0);g.restore();
+   if(o.y<490)return true;cacos.push({x:o.x,y:490,t:1.2});return false});
+  cacos=cacos.filter(k=>{k.t-=dt;g.font="30px system-ui";g.fillStyle="#fff";g.fillText("💥",k.x,k.y);return k.t>0});
+  g.save();g.translate(180,465);gatinho(g,c,vendo>0?0:t);g.restore();
   if(pata){pata.t-=dt;g.font="54px system-ui";g.fillText("🐾",pata.x,pata.y);if(pata.t<0)pata=null}
-  placar(g,"❤️".repeat(Math.max(0,vidas))+"  ⏱️ "+Math.max(0,Math.ceil(DUR-t)),feitos+"/"+meta);
-  if(feitos>=meta){fim(true,c.nome+" derrubou tudo em "+Math.round(t)+" segundos");return false}
-  if(vidas<=0||t>=DUR){fim(false,c.nome+" derrubou "+feitos+" de "+meta);return false}
+  if(vendo>0){g.fillStyle="#c62f3bdd";g.fillRect(0,68,360,44);g.fillStyle="#fff";g.font="bold 24px system-ui";g.fillText("👀 PARA! Tão olhando!",180,91)}
+  else if(olho<1.2){g.fillStyle="#ffd166";g.font="bold 22px system-ui";g.fillText("⚠️ vem vindo gente...",180,91)}
+  textos=textos.filter(m=>{m.t-=dt;m.y-=30*dt;g.font="bold 22px system-ui";g.fillStyle=m.cor;g.fillText(m.txt,Math.max(80,Math.min(280,m.x)),m.y);return m.t>0});
+  placar(g,"❤️".repeat(Math.max(0,vidas))+"  ⏱️ "+Math.max(0,Math.ceil(DUR-t)),pontos+"/"+meta);
+  if(pontos>=meta){fim(true,c.nome+" fez "+pontos+" pontos em "+Math.round(t)+" segundos");return false}
+  if(vidas<=0||t>=DUR){fim(false,c.nome+" fez "+pontos+" de "+meta+" pontos");return false}
  });
 }
 
