@@ -483,14 +483,14 @@ function combina(c,n,fim){
 
 // ---- Gato no Presente: toque nos gatos que pulam das caixas, nunca no pepino ----
 function jogoPresente(c,n,fim){
- const cv=tela(),g=cv.getContext("2d"),meta=10+n,DUR=40,fica=Math.max(.6,1.35-n*.038),ritmo=Math.max(.32,.75-n*.022),pepino=.16+n*.008;
+ const cv=tela(),g=cv.getContext("2d"),meta=25+n,DUR=40,fica=Math.max(.6,1.35-n*.038),ritmo=Math.max(.32,.75-n*.022),pepino=.16+n*.008;
  const tocas=[];for(const y of[190,305,420])for(const x of[68,180,292])tocas.push({x,y,o:null});
  let pontos=0,vidas=3,espera=.4,textos=[];
  cv.onpointerdown=e=>{const[x,y]=ponto(cv,e),b=tocas.find(b=>b.o&&!b.o.pego&&Math.abs(b.x-x)<50&&y>b.y-85&&y<b.y+35);if(!b)return;
   b.o.pego=true;b.o.t=Math.min(b.o.t,.25);
   if(b.o.k){pontos++;som("miau");textos.push({s:"+1",x:b.x,y:b.y-60,t:.6,cor:"#ffd166"})}
   else{vidas--;som("ai");navigator.vibrate?.(100);textos.push({s:"PEPINO! 🙀",x:b.x,y:b.y-60,t:.8,cor:"#ff6b6b"})}};
- cabeca("Fase "+(n+1)+": pegue "+meta+" gatos em "+DUR+" segundos. Não toque no pepino!",cv);
+ cabeca("Fase "+(n+1)+": pegue pelo menos "+meta+" gatos em "+DUR+" segundos. Não toque no pepino!",cv);
  cv._jogo={tocas,pontos:()=>pontos};
  laco((dt,t)=>{espera-=dt;
   if(espera<=0){const livres=tocas.filter(b=>!b.o);if(livres.length){const b=livres[Math.random()*livres.length|0];b.o={k:Math.random()<pepino?null:sorteio(),t:fica,pego:false};if(b.o.k)som("toque")}espera=ritmo}
@@ -502,7 +502,7 @@ function jogoPresente(c,n,fim){
    g.fillStyle=["#b23a48","#2f6d8f","#3c7a52"][(b.x/112|0)%3];g.beginPath();g.roundRect(b.x-42,b.y,84,44,8);g.fill();g.fillStyle="#ffd166";g.fillRect(b.x-7,b.y,14,44);g.fillRect(b.x-46,b.y-3,92,10)}
   textos=textos.filter(a=>{a.t-=dt;a.y-=40*dt;g.font="bold 22px system-ui";g.textAlign="center";g.textBaseline="middle";g.fillStyle=a.cor;g.fillText(a.s,a.x,a.y);return a.t>0});
   placar(g,"⏱️ "+Math.max(0,Math.ceil(DUR-t))+"  "+"❤️".repeat(Math.max(0,vidas)),"🐱 "+pontos+"/"+meta);
-  if(pontos>=meta){fim(true,"Pegou "+pontos+" gatos fujões");return false}
+  if(t>=DUR&&vidas>0&&pontos>=meta){fim(true,"Pegou "+pontos+" gatos fujões");return false}
   if(vidas<=0||t>=DUR){fim(false,"Pegou "+pontos+" de "+meta+" gatos");return false}
  });
 }
