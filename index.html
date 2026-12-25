@@ -227,8 +227,44 @@ function fimFase(m,c,n,venceu,msg){
 }
 function placar(g,esq,dir){g.font="bold 20px system-ui";g.fillStyle="#ffd166";g.textBaseline="top";g.textAlign="left";g.fillText(esq,12,40);g.textAlign="right";g.fillText(dir,348,40)}
 
+// cenário de Natal do Pula-telhado: céu, lua, morros e vila ao fundo desenhados uma vez só
+function cenarioNatal(){
+ const camada=(w,h,f)=>{const v=el("canvas",{width:w,height:h});f(v.getContext("2d"));return v};
+ const rnd=(a,b)=>a+Math.random()*(b-a);
+ const bola=(g,x,y,r,cor)=>{g.fillStyle=cor;g.beginPath();g.arc(x,y,r,0,7);g.fill()};
+ const pinho=(g,x,y,h,cor)=>{for(let k=0;k<3;k++){const by=y-k*h*.24,m=h*(.3-k*.06);g.fillStyle=cor;g.beginPath();g.moveTo(x-m,by);g.lineTo(x,by-h*.46);g.lineTo(x+m,by);g.fill();g.strokeStyle="#e8f1ff88";g.lineWidth=2;g.beginPath();g.moveTo(x-m,by);g.lineTo(x,by-h*.46);g.stroke()}};
+ const ceu=camada(360,520,g=>{const q=g.createLinearGradient(0,0,0,520);q.addColorStop(0,"#0b1340");q.addColorStop(.5,"#3b2f7a");q.addColorStop(.78,"#a0608f");q.addColorStop(1,"#ffb27a");g.fillStyle=q;g.fillRect(0,0,360,520);
+  for(let i=0;i<90;i++)bola(g,rnd(0,360),rnd(0,300),rnd(.4,1.5),"#ffffffcc");
+  const halo=g.createRadialGradient(284,100,20,284,100,95);halo.addColorStop(0,"#fff3c4aa");halo.addColorStop(1,"#fff3c400");g.fillStyle=halo;g.fillRect(180,0,180,200);bola(g,284,100,40,"#fff6d5");bola(g,272,90,8,"#f0e3b4");bola(g,296,112,11,"#f0e3b4")});
+ const morros=camada(720,200,g=>{for(const[base,amp,cor]of[[70,35,"#7d78b8"],[115,28,"#b9c4ea"]]){g.fillStyle=cor;g.beginPath();g.moveTo(0,200);for(let x=0;x<=720;x+=12)g.lineTo(x,base+Math.sin(x/720*Math.PI*6+base)*amp);g.lineTo(720,200);g.fill()}
+  for(let i=0;i<28;i++){const x=rnd(16,704);pinho(g,x,rnd(150,198),rnd(30,60),"#1f4d4a")}});
+ const vila=camada(720,200,g=>{for(let x=0;x<720;x+=90){const h=rnd(55,95),w=rnd(56,72),y=200-h;g.fillStyle=["#5a3a6e","#6e3248","#2f4f6f","#7a4a35"][x/90%4|0];g.fillRect(x+8,y,w,h);
+    g.fillStyle="#eef4ff";g.beginPath();g.moveTo(x,y+4);g.lineTo(x+8+w/2,y-32);g.lineTo(x+16+w,y+4);g.fill();
+    for(let k=x+18;k<x+w-6;k+=24)for(let j=y+16;j<190;j+=32){const q=g.createRadialGradient(k+6,j+8,1,k+6,j+8,18);q.addColorStop(0,"#ffd16655");q.addColorStop(1,"#ffd16600");g.fillStyle=q;g.fillRect(k-14,j-12,40,40);g.fillStyle="#ffd98a";g.fillRect(k,j,12,16);g.fillStyle="#7a4a1f";g.fillRect(k+5,j,2,16)}}
+  // árvore da praça
+  pinho(g,450,200,125,"#14603c");for(let i=0;i<26;i++){const a=rnd(0,1);bola(g,450+rnd(-30,30)*(1-a),190-a*105,2.6,["#ff4d6d","#ffd166","#4ad66d","#4cc9f0"][i%4])}g.font="22px system-ui";g.textAlign="center";g.fillText("⭐",450,76)});
+ const neve=Array.from({length:55},()=>({x:rnd(0,360),y:rnd(0,520),r:rnd(1,2.8),v:rnd(18,50),f:rnd(0,6)}));
+ return{fundo(g,dist,t){g.drawImage(ceu,0,0);
+   const tx=420-(t*38)%560;g.font="20px system-ui";g.textAlign="center";g.textBaseline="middle";g.fillText("🦌🦌🦌🛷",tx,86+Math.sin(t*2)*6+tx*.04);
+   let o=-(dist*.08)%720;g.drawImage(morros,o,250);g.drawImage(morros,o+720,250);
+   o=-(dist*.25)%720;g.drawImage(vila,o,300);g.drawImage(vila,o+720,300);g.fillStyle="#2a2350";g.fillRect(0,499,360,21)},
+  neve(g,dt,t){g.fillStyle="#ffffffcc";for(const f of neve){f.y+=f.v*dt;if(f.y>524){f.y=-4;f.x=rnd(0,360)}g.beginPath();g.arc(f.x+Math.sin(t+f.f)*8,f.y,f.r,0,7);g.fill()}}};
+}
+// casa da frente: parede de tijolo, janelas acesas com guirlanda, neve grossa e pisca-pisca
+function casaTelhado(g,o,x,i,t){
+ const[par,esc]=[["#b8453c","#7c2a27"],["#2f8062","#1d5541"],["#5460a8","#353d72"],["#a9733a","#724a20"],["#82478a","#562c5c"]][i%5];
+ const q=g.createLinearGradient(x,0,x+o.w,0);q.addColorStop(0,par);q.addColorStop(1,esc);g.fillStyle=q;g.fillRect(x+8,o.y,o.w-16,520-o.y);
+ g.strokeStyle="#0003";g.lineWidth=1;for(let j=o.y+30;j<520;j+=12){g.beginPath();g.moveTo(x+8,j);g.lineTo(x+o.w-8,j);g.stroke()}
+ for(let k=x+28;k<x+o.w-40;k+=58)for(let j=o.y+34;j<520;j+=62){g.fillStyle="#f2e6d0";g.fillRect(k-3,j-3,30,36);g.fillStyle="#ffd98a";g.fillRect(k,j,24,30);g.fillStyle="#8a5a2a";g.fillRect(k+11,j,2,30);g.fillRect(k,j+14,24,2);
+  g.strokeStyle="#1f7a46";g.lineWidth=4;g.beginPath();g.arc(k+12,j+11,6,0,7);g.stroke();g.fillStyle="#e63946";g.fillRect(k+9,j+15,6,4);g.fillStyle="#fff";g.fillRect(k-5,j+33,34,4)}
+ g.fillStyle="#f4f8ff";g.beginPath();g.roundRect(x-4,o.y-7,o.w+8,15,8);g.fill();
+ for(let k=x+6,m=0;k<x+o.w-4;k+=17,m++){g.beginPath();g.ellipse(k,o.y+7,8,4+(m*7)%5,0,0,7);g.fill()}
+ g.strokeStyle="#173d2b";g.lineWidth=2;g.beginPath();g.moveTo(x,o.y+15);for(let k=x;k<x+o.w-8;k+=24)g.quadraticCurveTo(k+12,o.y+27,k+24,o.y+15);g.stroke();
+ for(let k=x+12,m=0;k<x+o.w-6;k+=24,m++){const cor=["#ff4d6d","#ffd166","#4ad66d","#4cc9f0"][m%4];g.globalAlpha=Math.sin(t*5+m*1.7)>-.3?1:.4;g.fillStyle=cor+"44";g.beginPath();g.arc(k,o.y+24,9,0,7);g.fill();g.fillStyle=cor;g.beginPath();g.ellipse(k,o.y+24,3.5,5,0,0,7);g.fill()}
+ g.globalAlpha=1;
+}
 function pulaTelhado(c,n,fim){
- const cv=tela(),g=cv.getContext("2d"),X=80,vel=150+n*9,total=8+n,CORES=["#8d3b3b","#2f6d5a","#4a4f8c","#7a5a2a","#6b3a6e"];
+ const cv=tela(),g=cv.getContext("2d"),X=80,vel=150+n*9,total=8+n,cena=cenarioNatal();
  const telhados=[{x:0,w:330,y:380,ch:null,p:null}];
  for(let i=1;i<=total;i++){const a=telhados[i-1],vao=Math.min(50+n*5,vel*.45)*(.75+Math.random()*.25),w=230+Math.random()*90-n*3,y=Math.max(320,Math.min(430,a.y+(Math.random()*2-1)*(14+n*1.6))),x=a.x+a.w+vao;
   const chamine=i>1&&i<total&&Math.random()<.2+n*.028?x+w*.62:null;telhados.push({x,w,y,ch:chamine,p:{x:x+w*.3,y:y-60-Math.random()*50,ok:false}})}
@@ -243,14 +279,14 @@ function pulaTelhado(c,n,fim){
   if(t0?.ch&&inv<=0&&Math.abs(pe-t0.ch)<22&&y>t0.y-38){vidas--;inv=1.2;som("ai");navigator.vibrate?.(90)}
   if(y>600){som("ai");vidas--;inv=1.5;const prox=telhados.find(o=>o.x+o.w>pe+60)||telhados[total];dist=prox.x+20-X;y=prox.y-80;vy=0;saltos=1}
   for(const o of telhados)if(o.p&&!o.p.ok&&Math.abs(pe-o.p.x)<32&&Math.abs(y-25-o.p.y)<42){o.p.ok=true;presentes++;som("moeda")}
-  g.clearRect(0,0,360,520);festa(g,360,520,t);
+  cena.fundo(g,dist,t);
   g.textAlign="center";g.textBaseline="middle";
-  for(const o of telhados){const x=o.x-dist;if(x>380||x+o.w<-20)continue;
-   g.fillStyle="#1b2b25";g.fillRect(x+8,o.y,o.w-16,520-o.y);
-   g.fillStyle="#ffd166";for(let k=x+26;k<x+o.w-30;k+=46)for(let j=o.y+28;j<520;j+=52)g.fillRect(k,j,18,22);
-   g.fillStyle=CORES[n%5];g.fillRect(x,o.y,o.w,16);g.fillStyle="#f2f7ff";g.beginPath();g.roundRect(x-3,o.y-6,o.w+6,11,6);g.fill();
-   if(o.ch){const h=o.ch-dist;g.fillStyle="#b0413e";g.fillRect(h-14,o.y-34,28,34);g.fillStyle="#f2f7ff";g.fillRect(h-17,o.y-40,34,9)}
-   if(o.p&&!o.p.ok){g.font="30px system-ui";g.fillText("🎁",o.p.x-dist,o.p.y)}}
+  telhados.forEach((o,i)=>{const x=o.x-dist;if(x>380||x+o.w<-20)return;
+   casaTelhado(g,o,x,i,t);
+   if(o.ch){const h=o.ch-dist;g.fillStyle="#b0413e";g.fillRect(h-14,o.y-36,28,32);g.strokeStyle="#0004";g.lineWidth=1;for(let j=o.y-28;j<o.y-6;j+=8){g.beginPath();g.moveTo(h-14,j);g.lineTo(h+14,j);g.stroke()}
+    g.fillStyle="#f4f8ff";g.beginPath();g.roundRect(h-18,o.y-43,36,10,5);g.fill();for(let k=0;k<3;k++){const s=(t*.7+k/3)%1;g.fillStyle="rgba(230,235,255,"+(.5*(1-s))+")";g.beginPath();g.arc(h+Math.sin(s*6)*6+s*8,o.y-48-s*46,5+s*9,0,7);g.fill()}}
+   if(o.p&&!o.p.ok){const px=o.p.x-dist,py=o.p.y+Math.sin(t*4+i)*3,q=g.createRadialGradient(px,py,2,px,py,28);q.addColorStop(0,"#fff3a0cc");q.addColorStop(1,"#fff3a000");g.fillStyle=q;g.fillRect(px-28,py-28,56,56);g.font="30px system-ui";g.fillStyle="#fff";g.fillText("🎁",px,py)}});
+  cena.neve(g,dt,t);
   if(inv<=0||Math.floor(t*10)%2){g.save();g.translate(X,y-22);gatinho(g,c,t,.75);g.restore()}
   const feitos=telhados.filter(o=>o.x<pe).length-1;
   placar(g,"❤️".repeat(Math.max(0,vidas)),"🏠 "+feitos+"/"+total+"  🎁 "+presentes);
