@@ -49,7 +49,7 @@ main{padding-bottom:110px}
 .barra button{flex:1;max-width:160px;border:0;font-size:14px;white-space:pre-line;line-height:1.35}
 .barra button[aria-current="true"]{background:var(--ac);color:var(--bg);font-weight:700}
 .capa{position:relative;margin:-16px -16px 0;min-height:190px;display:grid;align-items:center}
-.capa>img{width:100%;aspect-ratio:900/340;object-fit:cover;display:block;min-height:190px}
+.capa>img,.quadro>img{width:100%;aspect-ratio:900/340;object-fit:cover;display:block;min-height:190px}.quadro{overflow:hidden;min-width:0}
 .capa>button{position:absolute;top:12px;left:12px}
 .nome{position:relative;margin-top:-30px;text-align:center}.nome h1{margin:0;color:var(--ac);font-weight:800}
 .barra button{padding:10px 2px;font-size:12px}
@@ -127,8 +127,8 @@ const local={collection:nome=>({
   set:d=>gravar(nome,c=>c[id]=d),update:d=>gravar(nome,c=>c[id]={...c[id],...d}),delete:()=>gravar(nome,c=>delete c[id])}}})};
 // a foto é reduzida e guardada dentro do próprio aparelho
 const fotos={upload:arquivo=>new Promise((ok,erro)=>{const i=new Image(),u=URL.createObjectURL(arquivo);
- i.onload=()=>{const l=Math.min(i.width,i.height),t=Math.min(600,l),c=document.createElement("canvas");c.width=c.height=t;
-  c.getContext("2d").drawImage(i,(i.width-l)/2,(i.height-l)/2,l,l,0,0,t,t);URL.revokeObjectURL(u);ok({id:c.toDataURL("image/jpeg",.82)})};
+ i.onload=()=>{const k=Math.min(1,800/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);
+  c.getContext("2d").drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);ok({id:c.toDataURL("image/jpeg",.82)})};
  i.onerror=erro;i.src=u})};
 function copiaSeguranca(){
  const b=document.createElement("button"),r=document.createElement("button"),d=document.createElement("div");
@@ -450,7 +450,7 @@ const hoje=()=>new Date().toLocaleDateString("sv");
 const br=d=>d?d.split("-").reverse().join("/"):"";
 function idade(n){if(!n)return"idade não informada";const [y,m,dia=1]=n.split("-").map(Number),d=new Date();const t=(d.getFullYear()-y)*12+d.getMonth()+1-m-(d.getDate()<dia?1:0);return t<0?"idade não informada":t<12?t+(t===1?" mês":" meses"):Math.floor(t/12)+(t<24?" ano":" anos")}
 const niver=n=>n&&n.length>7?"🎂 "+new Date(n+"T12:00").toLocaleDateString("pt-BR",{day:"numeric",month:"short",year:"numeric"}):"";
-const avatar=(c,cls="")=>el("div",{className:"orelhas"},c.foto?el("img",{src:c.foto,alt:c.nome,className:"av "+cls}):ROSTOS[c.id]?el("img",{src:ROSTOS[c.id],alt:c.nome,className:"av "+cls}):ARTE[(c.nome||"").trim().toLowerCase()]?el("img",{src:ARTE[c.nome.trim().toLowerCase()].h,alt:c.nome,className:"av "+cls,style:"object-fit:contain"}):el("div",{className:"av "+cls,textContent:({preta:"🐈‍⬛",laranja:"🐈",tigrada:"🐯",frajola:"😼",cinza:"😺"})[(c.cor||"").trim().toLowerCase()]||"🐱"}),el("i",{className:"feixe"}));
+const avatar=(c,cls="")=>el("div",{className:"orelhas"},c.foto?el("img",{src:c.foto,alt:c.nome,className:"av "+cls,style:c.ajuste?"object-position:"+c.ajuste.x+"% "+c.ajuste.y+"%":""}):ROSTOS[c.id]?el("img",{src:ROSTOS[c.id],alt:c.nome,className:"av "+cls}):ARTE[(c.nome||"").trim().toLowerCase()]?el("img",{src:ARTE[c.nome.trim().toLowerCase()].h,alt:c.nome,className:"av "+cls,style:"object-fit:contain"}):el("div",{className:"av "+cls,textContent:({preta:"🐈‍⬛",laranja:"🐈",tigrada:"🐯",frajola:"😼",cinza:"😺"})[(c.cor||"").trim().toLowerCase()]||"🐱"}),el("i",{className:"feixe"}));
 // Próximas datas: vale o registro mais recente de cada gato + tipo + nome
 function proximas(){const m=new Map();[...evs].sort((a,b)=>a.data.localeCompare(b.data)).forEach(e=>m.set(e.cat+"|"+e.tipo+"|"+(e.titulo||"").trim().toLowerCase(),e));return [...m.values()].filter(e=>e.proxima&&cats.some(c=>c.id===e.cat)).sort((a,b)=>a.proxima.localeCompare(b.proxima))}
 function linhaProx(e){const c=cats.find(c=>c.id===e.cat),atr=e.proxima<hoje();return el("button",{className:"card",onclick:()=>{sel=c.id;abaPerfil="ficha";render();scrollTo(0,0)}},el("div",{className:"grow"},el("b",{textContent:c.nome+" · "+(e.titulo||TIPOS[e.tipo])}),el("div",{className:atr?"warn":"mut",textContent:(atr?"Atrasado desde ":"Em ")+br(e.proxima)})))}
@@ -482,7 +482,7 @@ function render(){
   app.append(el("div",{className:"grade"},...cats.map(c=>el("button",{className:"card",onclick:()=>{sel=c.id;abaPerfil="ficha";render();scrollTo(0,0)}},avatar(c),el("b",{textContent:c.nome}),el("div",{className:"mut",textContent:[idade(c.nasc),c.nasc&&"nasc. "+c.nasc.slice(0,4)].filter(Boolean).join(" · ")}))),el("button",{className:"card",onclick:()=>abrirGato()},el("div",{className:"av",textContent:"+"}),el("b",{textContent:"Novo gato"}))),copiaSeguranca());
   return}
  const meus=evs.filter(e=>e.cat===c.id).sort((a,b)=>b.data.localeCompare(a.data)),peso=meus.find(e=>e.tipo==="peso");
- app.append(el("div",{className:"capa"},c.foto?el("img",{src:c.foto,alt:c.nome}):FOTOS[c.id]?el("img",{src:FOTOS[c.id],alt:c.nome}):avatar(c,"big"),el("button",{textContent:"← Todos",onclick:()=>{sel=null;render()}})),el("div",{className:"card nome"},el("div",{className:"grow"},el("h1",{textContent:c.nome}),el("div",{className:"mut",textContent:[c.sexo,c.cor,idade(c.nasc),niver(c.nasc)].filter(Boolean).join(" · ")}))),
+ app.append(el("div",{className:"capa"},c.foto?quadro(c.foto,c):FOTOS[c.id]?quadro(FOTOS[c.id],c):avatar(c,"big"),el("button",{textContent:"← Todos",onclick:()=>{sel=null;render()}})),el("div",{className:"card nome"},el("div",{className:"grow"},el("h1",{textContent:c.nome}),el("div",{className:"mut",textContent:[c.sexo,c.cor,idade(c.nasc),niver(c.nasc)].filter(Boolean).join(" · ")}))),
   ...carteirinha(c,meus,peso))
 }
 function campo(rot,nome,val="",type="text",extra={}){const i=type==="area"?el("textarea",{name:nome,rows:2}):el("input",{name:nome,type});Object.assign(i,extra);i.value=val||"";return el("label",{},rot,i)}
@@ -493,13 +493,19 @@ function modal(titulo,campos,salvar,apagar){
  form.replaceChildren(el("h2",{textContent:titulo}),...campos,erro,el("div",{className:"row"},ok,el("button",{type:"button",textContent:"Cancelar",onclick:()=>dlg.close()}),del));
  form.onsubmit=async ev=>{ev.preventDefault();ok.disabled=true;erro.textContent="";try{await salvar(form.elements);dlg.close()}catch(e){erro.textContent=e.aviso||"Não salvou. Tente de novo."}ok.disabled=false};
  dlg.showModal()}
+// enquadramento da foto: posição (x, y em %) e zoom
+const enquadre=a=>"object-position:"+a.x+"% "+a.y+"%;transform-origin:"+a.x+"% "+a.y+"%;transform:scale("+a.z+")";
+function quadro(src,c){return el("div",{className:"quadro"},el("img",{src,alt:c.nome,style:c.ajuste?enquadre(c.ajuste):""}))}
+function ajustarFoto(c){const src=c.foto?c.foto:FOTOS[c.id],a={x:50,y:50,z:1,...c.ajuste},ver=quadro(src,{...c,ajuste:a});ver.style.borderRadius="12px";
+ const barra=(rot,k,min,max,passo)=>{const i=el("input",{type:"range",name:k,min,max,step:passo,style:"width:100%"});i.value=a[k];i.oninput=()=>{a[k]=Number(i.value);ver.firstChild.style.cssText=enquadre(a)};return el("label",{},rot,i)};
+ modal("Ajustar foto",[ver,barra("Cima ↕ baixo","y",0,100,1),barra("Esquerda ↔ direita","x",0,100,1),barra("Zoom","z",1,3,.05)],()=>db.collection("gatos").doc(c.id).update({ajuste:a}))}
 function abrirGato(c){
  const sx=el("select",{name:"sexo"},...["","Fêmea","Macho"].map(v=>el("option",{value:v,textContent:v||"não informado"})));sx.value=c?.sexo||"";
  const f=[campo("Nome","nome",c?.nome,"text",{required:true}),campo("Cor","cor",c?.cor),el("label",{},"Sexo",sx),campo("Nascimento","nasc",c?.nasc,"date"),campo("Alimentação","comida",c?.comida,"area"),campo("Observações","obs",c?.obs,"area")];
  if(assets)f.push(campo("Foto","foto","","file",{accept:"image/jpeg,image/png,image/webp"}));
  modal(c?"Editar "+c.nome:"Novo gato",f,async x=>{
-  const d={nome:x.nome.value.trim(),cor:x.cor.value.trim(),nasc:x.nasc.value,sexo:x.sexo.value,comida:x.comida.value.trim(),obs:x.obs.value.trim(),foto:c?.foto||""};
-  const file=x.foto?.files[0];if(file)d.foto=(await assets.upload(file)).id;
+  const d={nome:x.nome.value.trim(),cor:x.cor.value.trim(),nasc:x.nasc.value,sexo:x.sexo.value,comida:x.comida.value.trim(),obs:x.obs.value.trim(),foto:c?.foto||"",ajuste:c?.ajuste||null};
+  const file=x.foto?.files[0];if(file){d.foto=(await assets.upload(file)).id;d.ajuste=null}
   await (c?db.collection("gatos").doc(c.id):db.collection("gatos").doc()).set(d)},
   c&&(async()=>{for(const e of evs.filter(e=>e.cat===c.id))await db.collection("registros").doc(e.id).delete();await db.collection("gatos").doc(c.id).delete();sel=null;render()}))}
 function abrirPeso(c){
@@ -526,7 +532,7 @@ function carteirinha(c,meus,peso){const out=[seletor([["ficha","Ficha"],["vacina
    el("div",{textContent:"Peso: "+(peso?peso.titulo+" ("+br(peso.data)+")":"sem registro")}),
    el("div",{textContent:"Alimentação: "+(c.comida||"sem registro")}),
    c.obs&&el("div",{className:"mut",textContent:c.obs}))),
-  el("div",{className:"row",style:"flex-wrap:wrap"},el("button",{className:"pri",textContent:"⚖️ Anotar peso",onclick:()=>abrirPeso(c)}),el("button",{textContent:"Editar ficha",onclick:()=>abrirGato(c)}),assets&&el("button",{textContent:"📷 Trocar foto",onclick:()=>trocarFoto(c)})));
+  el("div",{className:"row",style:"flex-wrap:wrap"},el("button",{className:"pri",textContent:"⚖️ Anotar peso",onclick:()=>abrirPeso(c)}),el("button",{textContent:"Editar ficha",onclick:()=>abrirGato(c)}),assets&&el("button",{textContent:"📷 Trocar foto",onclick:()=>trocarFoto(c)}),(c.foto||FOTOS[c.id])&&el("button",{textContent:"↕️ Ajustar foto",onclick:()=>ajustarFoto(c)})));
  else if(abaPerfil==="vacina")out.push(novo("+ Vacina","vacina"),...lista("Nenhuma vacina anotada ainda."));
  else if(abaPerfil==="vermifugo")out.push(novo("+ Vermífugo","vermifugo"),...lista("Nenhum vermífugo anotado ainda."));
  else out.push(novo("+ Registro","consulta"),...lista("Nada aqui ainda."));
@@ -999,7 +1005,7 @@ function jogar(c){
 }
 function trocarFoto(c){
  const i=el("input",{type:"file",accept:"image/jpeg,image/png,image/webp"});
- i.onchange=async()=>{const f=i.files[0];if(!f)return;try{const id=(await assets.upload(f)).id;await db.collection("gatos").doc(c.id).update({foto:id})}catch(e){app.prepend(el("p",{className:"warn",textContent:"Não consegui trocar a foto. Tente outra imagem."}))}};
+ i.onchange=async()=>{const f=i.files[0];if(!f)return;try{const id=(await assets.upload(f)).id;await db.collection("gatos").doc(c.id).update({foto:id,ajuste:null})}catch(e){app.prepend(el("p",{className:"warn",textContent:"Não consegui trocar a foto. Tente outra imagem."}))}};
  i.click()}
 // ---- compras ----
 let compras=[];
