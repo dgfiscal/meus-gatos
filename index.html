@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Meus Gatos">
 <meta name="theme-color" content="#06120c">
-<link rel="apple-touch-icon" href="icone.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icone.png?v=2">
 <style>
 :root{--bg:#faf6f1;--card:#fff;--ink:#2b2430;--mut:#776d7d;--line:#e9e0d8;--ac:#a2466b;--warn:#b4530a}
 @media (prefers-color-scheme:dark){:root{--bg:#1a161d;--card:#25202a;--ink:#f1ebf4;--mut:#a99fb0;--line:#3a3240;--ac:#e58aae;--warn:#f0a45c}}
@@ -686,9 +686,15 @@ function ranzinza(){const g=new THREE.Group(),treno=modelo("sled",4.5);g.add(tre
 // piloto: avatar de costas; gato novo sem arte usa o boneco 3D
 const PILOTO={};
 for(const[id,src]of Object.entries(COSTAS)){const i=new Image();i.src=src;PILOTO[id]=i}
-function motorista(c){const id=(c.nome||"").trim().toLowerCase(),im=PILOTO[id];if(!im||!im.complete||!im.naturalWidth)return null;
- const h=Math.round(im.height*(id==="haru"?.85:.75)),m=MAT["av"+id]||(MAT["av"+id]=(()=>{const v=el("canvas",{width:im.width,height:h});v.getContext("2d").drawImage(im,0,0);const t=new THREE.CanvasTexture(v);t.minFilter=THREE.LinearFilter;return new THREE.SpriteMaterial({map:t,alphaTest:.3})})()),alt=id==="haru"?2.8:3.5;
- const g=new THREE.Group(),q=new THREE.Sprite(m);q.scale.set(alt*im.width/h,alt,1);q.position.set(0,1.2+alt/2,.4);g.add(q);g.userData={avatar:true,rabo:new THREE.Object3D()};return g}
+function motorista(c){const id=(c.nome||"").trim().toLowerCase(),costas=PILOTO[id],frente=IMG[id]&&IMG[id].c;
+ if([costas,frente].some(i=>!i||!i.complete||!i.naturalWidth))return null;
+ const alt=id==="haru"?2.8:3.5;
+ const lado=(im,f,k)=>{const h=Math.round(im.height*f),m=MAT[k+id]||(MAT[k+id]=(()=>{const v=el("canvas",{width:im.width,height:h});v.getContext("2d").drawImage(im,0,0);const t=new THREE.CanvasTexture(v);t.minFilter=THREE.LinearFilter;return new THREE.SpriteMaterial({map:t,alphaTest:.3})})());return{m,w:alt*im.width/h}};
+ const tras=lado(costas,id==="haru"?.85:.75,"tras"),fr=lado(frente,id==="haru"?.72:.62,"frente");
+ const g=new THREE.Group(),q=new THREE.Sprite(tras.m);q.scale.set(tras.w,alt,1);q.position.set(0,1.2+alt/2,.4);g.add(q);
+ // vira junto com o carrinho: mostra o lado que a câmera está vendo, "afinando" no meio do giro
+ const virar=(kart,cam)=>{const dx=cam.position.x-kart.position.x,dz=cam.position.z-kart.position.z,v=Math.cos(kart.rotation.y-Math.atan2(-dx,-dz)),l=v>0?fr:tras;q.material=l.m;q.scale.x=l.w*(.4+.6*Math.abs(v))};
+ g.userData={avatar:true,virar,rabo:new THREE.Object3D()};return g}
 function kart3d(o,i){
  const k=new THREE.Group(),rodas=[],nome="kart-"+["oobi","oodi","ooli","oopi","oozi"][i%5],d=MODELOS[nome],E=3.4;
  const carro=new THREE.Group();carro.rotation.y=Math.PI;carro.scale.setScalar(E);k.add(carro);carro.add(malha(nome));
@@ -823,7 +829,7 @@ function correr(eu){
    o.m.rotation.x=(Y(o.d+40)-Y(o.d))/4;
    o.m.rotation.y=-(X(o.d+40)-X(o.d))/4+(o===meu?-lado*.22+(batida>0?batida*9:0):o.tonto>0?o.tonto*9:0);
    o.m.visible=o===meu||t>-.5;if(o.placa)o.placa.visible=o.d-meu.d>110;
-   u.rodas.forEach(r=>r.rotation.x=-o.d*.15);u.chama.visible=o===meu&&turbo>0;if(u.chama.visible)u.chama.scale.z=1+Math.random()*.3;u.gato.userData.rabo.rotation.z=Math.sin(t*8+o.f)*.4}
+   u.rodas.forEach(r=>r.rotation.x=-o.d*.15);u.gato.userData.virar?.(o.m,cam);u.chama.visible=o===meu&&turbo>0;if(u.chama.visible)u.chama.scale.z=1+Math.random()*.3;u.gato.userData.rabo.rotation.z=Math.sin(t*8+o.f)*.4}
   // de vez em quando um rival que vem atrás revida
   ataque-=dt;if(t>0&&ataque<=0){const r=todos.filter(o=>o!==meu&&!o.fim&&meu.d-o.d>40&&meu.d-o.d<900);if(r.length){const o=r[Math.floor(Math.random()*r.length)];lancar("neve",Math.max(o.d,meu.d-260),px,o);avisar("⚠️ "+o.c.nome+" atacou!")}ataque=6-fase+Math.random()*4}
   for(let i=tiros.length-1;i>=0;i--){const b=tiros[i],antes=b.d;b.vida-=dt;
