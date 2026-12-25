@@ -579,7 +579,19 @@ function jogoTorre(c,n,fim){
 
 // ---- Monta-Gatos: peças que caem, cada quadradinho com a cara de um gato ----
 function jogoMonta(c,n,fim){
- const cv=tela(),g=cv.getContext("2d"),L=16,C=8,T=34,X=44,Y=56,meta=3+Math.floor(n/2),passo=Math.max(.25,1.05-n*.04);
+ const recorde=recs.monta_rec||0;
+ const op=(t,sub,nivel)=>el("button",{className:"pri",style:"width:100%;padding:18px;margin-bottom:10px;font-size:20px",onclick:()=>montaNivel(n,fim,nivel)},el("b",{textContent:t}),el("div",{style:"font-size:14px",textContent:sub}));
+ cabeca("Fase "+(n+1)+": escolha o nível.",el("div",{},
+  op("😺 Fácil","Complete "+(3+Math.floor(n/2))+" linhas","facil"),
+  op("😼 Médio","Complete 10 linhas, estilo clássico","medio"),
+  op("🙀 Difícil","Quantas linhas conseguir"+(recorde?" · recorde: "+recorde:""),"dificil")));
+}
+function montaNivel(n,fim,nivel){
+ const cv=tela(),g=cv.getContext("2d"),facil=nivel==="facil",sem=nivel==="dificil",recorde=recs.monta_rec||0,
+  L=facil?16:18,C=facil?8:10,T=facil?34:30,X=facil?44:30,Y=56,meta=facil?3+Math.floor(n/2):10;
+ // no difícil acelera a cada 5 linhas
+ const passo=()=>facil?Math.max(.25,1.05-n*.04):sem?Math.max(.09,.8-n*.02-Math.floor(linhas/5)*.08):Math.max(.2,.85-n*.03);
+ let pontos=0;
  cv.height=Y+L*T+4;cv.style.maxHeight="56vh";
  const FUNDOS=["#1479c9","#e0621c","#7447c9","#cf2457","#1f9a55","#d89a00","#0f8f8f"];
  const PECAS=[[[0,0],[1,0],[2,0],[3,0]],[[0,0],[1,0],[0,1],[1,1]],[[0,0],[1,0],[2,0],[1,1]],[[0,0],[0,1],[0,2],[1,2]],[[1,0],[1,1],[1,2],[0,2]],[[1,0],[2,0],[0,1],[1,1]],[[0,0],[1,0],[1,1],[2,1]]];
@@ -588,34 +600,39 @@ function jogoMonta(c,n,fim){
  const sortear=()=>{const i=Math.random()*PECAS.length|0;return{cor:FUNDOS[i],cel:PECAS[i].map(([x,y])=>({x,y,cara:Math.random()*caras.length|0}))}};
  let p,prox=sortear(),px,py,tempo=0,linhas=0,acabou=0,espera=0,brilho=[];
  const cabe=(cel,x,y)=>cel.every(q=>{const i=x+q.x,j=y+q.y;return i>=0&&i<C&&j<L&&(j<0||!G[j][i])});
- const nasce=()=>{p=prox;prox=sortear();px=2;py=0;tempo=0;if(!cabe(p.cel,px,py)){acabou=-1;espera=.8}};
+ const nasce=()=>{p=prox;prox=sortear();px=C/2-2;py=0;tempo=0;if(!cabe(p.cel,px,py)){acabou=-1;espera=.8}};
  const fixa=()=>{for(const q of p.cel)G[py+q.y][px+q.x]={cara:q.cara,cor:p.cor};
   const cheias=G.map((l,i)=>l.every(Boolean)?i:-1).filter(i=>i>=0);
   for(const i of cheias){G.splice(i,1);G.unshift(Array(C).fill(null));brilho.push({i,t:.35})}
-  if(cheias.length){linhas+=cheias.length;som("combo",cheias.length)}else som("pata");
-  if(linhas>=meta){acabou=1;espera=.8}else nasce()};
+  if(cheias.length){linhas+=cheias.length;pontos+=[0,100,300,500,800][cheias.length]*(1+Math.floor(linhas/5));som("combo",cheias.length)}else som("pata");
+  if(!sem&&linhas>=meta){acabou=1;espera=.8}else nasce()};
  const mover=dx=>{if(!acabou&&cabe(p.cel,px+dx,py)){px+=dx;som("toque")}};
  const girar=()=>{if(acabou)return;const alto=Math.max(...p.cel.map(q=>q.y)),r=p.cel.map(q=>({...q,x:alto-q.y,y:q.x}));
   for(const d of[0,-1,1,-2,2])if(cabe(r,px+d,py)){p.cel=r;px+=d;som("troca");return}};
  const desce=()=>{if(cabe(p.cel,px,py+1))py++;else fixa()};
  const soltar=()=>{if(acabou)return;while(cabe(p.cel,px,py+1))py++;fixa()};
  const bt=(t,f)=>el("button",{textContent:t,className:"pri",style:"flex:1;padding:16px 4px;font-size:24px;touch-action:none;user-select:none;-webkit-user-select:none",onpointerdown:e=>{e.preventDefault();f()}});
+ let rep=0;const solta=()=>{clearTimeout(rep);clearInterval(rep)};
+ const seta=(t,dx)=>{const b=bt(t,()=>{mover(dx);if(!facil){solta();rep=setTimeout(()=>rep=setInterval(()=>cv.isConnected&&!acabou?mover(dx):solta(),90),220)}});b.onpointerup=b.onpointercancel=b.onpointerleave=solta;return b};
  cv.onpointerdown=girar;
  onkeydown=e=>{const f={ArrowLeft:()=>mover(-1),ArrowRight:()=>mover(1),ArrowUp:girar,ArrowDown:()=>!acabou&&desce(),[" "]:soltar}[e.key];if(f){e.preventDefault();f()}};
- cabeca("Fase "+(n+1)+": complete "+meta+" linhas.",el("div",{},cv,el("div",{className:"row",style:"margin-top:8px"},bt("◀",()=>mover(-1)),bt("⟳",girar),bt("▶",()=>mover(1)),bt("⬇",soltar))));
+ cabeca(sem?"Difícil: complete quantas linhas conseguir.":(facil?"Fácil":"Médio")+", fase "+(n+1)+": complete "+meta+" linhas.",el("div",{},cv,el("div",{className:"row",style:"margin-top:8px"},seta("◀",-1),bt("⟳",girar),seta("▶",1),bt("⬇",soltar))));
  nasce();
  cv._jogo={G,linhas:()=>linhas,soltar,mover,girar};
- function bloco(b,x,y,t){g.fillStyle=b.cor;g.beginPath();g.roundRect(x+1,y+1,t-2,t-2,t*.25);g.fill();g.drawImage(caras[b.cara],x+2,y+2,t-4,t-4)}
+ function bloco(b,x,y,t){
+  if(!facil){g.fillStyle=b.cor;g.fillRect(x,y,t,t);const d=t*.13;g.fillStyle="#ffffff66";g.fillRect(x,y,t,d);g.fillRect(x,y,d,t);g.fillStyle="#00000066";g.fillRect(x,y+t-d,t,d);g.fillRect(x+t-d,y,d,t);g.drawImage(caras[b.cara],x+d,y+d,t-2*d,t-2*d);return}g.fillStyle=b.cor;g.beginPath();g.roundRect(x+1,y+1,t-2,t-2,t*.25);g.fill();g.drawImage(caras[b.cara],x+2,y+2,t-4,t-4)}
  laco((dt,t)=>{
-  if(acabou){espera-=dt;if(espera<=0){fim(acabou>0,acabou>0?"Completou "+linhas+" linhas de gatinhos":"A pilha chegou no teto com "+linhas+" de "+meta+" linhas");return false}}
-  else{tempo+=dt;if(tempo>=passo){tempo=0;desce()}}
+  if(acabou){espera-=dt;if(espera<=0){if(sem){const novo=linhas>recorde;if(novo){recs.monta_rec=linhas;db.collection("recordes").doc("monta_rec").set({pts:linhas}).catch(()=>{})}
+     fim(linhas>=10,linhas+" linhas e "+pontos+" pontos"+(novo?". Recorde novo! 🏆":" (recorde: "+recorde+" linhas)"))}
+    else fim(acabou>0,acabou>0?"Completou "+linhas+" linhas de gatinhos":"A pilha chegou no teto com "+linhas+" de "+meta+" linhas");return false}}
+  else{tempo+=dt;if(tempo>=passo()){tempo=0;desce()}}
   g.clearRect(0,0,360,cv.height);
   g.fillStyle="#06150e";g.fillRect(X,Y,C*T,L*T);g.strokeStyle="#ffffff14";g.lineWidth=1;for(let r=0;r<L;r++)for(let k=0;k<C;k++)g.strokeRect(X+k*T,Y+r*T,T,T);
   G.forEach((l,r)=>l.forEach((b,k)=>b&&bloco(b,X+k*T,Y+r*T,T)));
   if(!acabou){let s=py;while(cabe(p.cel,px,s+1))s++;g.strokeStyle="#ffffff55";g.lineWidth=2;for(const q of p.cel)g.strokeRect(X+(px+q.x)*T+3,Y+(s+q.y)*T+3,T-6,T-6);
    for(const q of p.cel)bloco({cara:q.cara,cor:p.cor},X+(px+q.x)*T,Y+(py+q.y)*T,T)}
   brilho=brilho.filter(b=>{b.t-=dt;g.fillStyle="rgba(255,209,102,"+Math.max(0,b.t*2.5)+")";g.fillRect(X,Y+b.i*T,C*T,T);return b.t>0});
-  g.textBaseline="middle";g.font="bold 20px system-ui";g.fillStyle="#ffd166";g.textAlign="left";g.fillText("🧱 "+linhas+"/"+meta,X,28);
+  g.textBaseline="middle";g.font="bold 20px system-ui";g.fillStyle="#ffd166";g.textAlign="left";g.fillText("🧱 "+linhas+(sem?"":"/"+meta)+(facil?"":"  ·  "+pontos),X,28);
   g.textAlign="right";g.fillText("Próxima",X+C*T-70,28);for(const q of prox.cel)bloco({cara:q.cara,cor:prox.cor},X+C*T-62+q.x*15,8+q.y*15,15);
  });
 }
