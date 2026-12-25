@@ -579,8 +579,8 @@ function jogoTorre(c,n,fim){
 
 // ---- Monta-Gatos: peças que caem, cada quadradinho com a cara de um gato ----
 function jogoMonta(c,n,fim){
- const cv=tela(),g=cv.getContext("2d"),L=12,C=8,T=38,X=28,Y=56,meta=3+Math.floor(n/2),passo=Math.max(.2,.85-n*.033);
- cv.style.maxHeight="54vh";
+ const cv=tela(),g=cv.getContext("2d"),L=16,C=8,T=34,X=44,Y=56,meta=3+Math.floor(n/2),passo=Math.max(.25,1.05-n*.04);
+ cv.height=Y+L*T+4;cv.style.maxHeight="56vh";
  const FUNDOS=["#1479c9","#e0621c","#7447c9","#cf2457","#1f9a55","#d89a00","#0f8f8f"];
  const PECAS=[[[0,0],[1,0],[2,0],[3,0]],[[0,0],[1,0],[0,1],[1,1]],[[0,0],[1,0],[2,0],[1,1]],[[0,0],[0,1],[0,2],[1,2]],[[1,0],[1,1],[1,2],[0,2]],[[1,0],[2,0],[0,1],[1,1]],[[0,0],[1,0],[1,1],[2,1]]];
  const caras=cats.map(k=>{const v=el("canvas",{width:96,height:96}),h=v.getContext("2d");h.translate(48,73);gatinho(h,k,0,1.25,true);return v});
@@ -609,7 +609,7 @@ function jogoMonta(c,n,fim){
  laco((dt,t)=>{
   if(acabou){espera-=dt;if(espera<=0){fim(acabou>0,acabou>0?"Completou "+linhas+" linhas de gatinhos":"A pilha chegou no teto com "+linhas+" de "+meta+" linhas");return false}}
   else{tempo+=dt;if(tempo>=passo){tempo=0;desce()}}
-  g.clearRect(0,0,360,520);
+  g.clearRect(0,0,360,cv.height);
   g.fillStyle="#06150e";g.fillRect(X,Y,C*T,L*T);g.strokeStyle="#ffffff14";g.lineWidth=1;for(let r=0;r<L;r++)for(let k=0;k<C;k++)g.strokeRect(X+k*T,Y+r*T,T,T);
   G.forEach((l,r)=>l.forEach((b,k)=>b&&bloco(b,X+k*T,Y+r*T,T)));
   if(!acabou){let s=py;while(cabe(p.cel,px,s+1))s++;g.strokeStyle="#ffffff55";g.lineWidth=2;for(const q of p.cel)g.strokeRect(X+(px+q.x)*T+3,Y+(s+q.y)*T+3,T-6,T-6);
