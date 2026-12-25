@@ -285,8 +285,8 @@ function derrubaTudo(c,n,fim){
 function procura(c,n,fim){
  const cv=tela(),g=cv.getContext("2d"),vilao=cats.find(k=>k.id==="tinhoso")||{nome:"Tinhoso",cor:"Frajola"};
  const emb=a=>{for(let i=a.length-1;i>0;i--){const k=Math.random()*(i+1)|0;[a[i],a[k]]=[a[k],a[i]]}return a};
- const outros=emb(cats.filter(k=>k.id!==c.id&&k.id!==vilao.id)),quantos=n<4?2:n<12?3:4;
- const fila=[c,...outros].slice(0,quantos),dorminhocos=outros.slice(quantos-1); // os outros dormem escondidos para atrapalhar
+ const outros=emb(cats.filter(k=>k.id!==c.id&&k.id!==vilao.id)),quantos=1,dormem=n<4?2:n<12?3:4;
+ const fila=[c],dorminhocos=outros.slice(0,dormem); // os outros dormem escondidos para atrapalhar
  // lugares separados para os gatos
  const lugares=emb([[70,165],[180,160],[290,170],[65,285],[185,280],[295,290],[75,395],[180,400],[290,390]]);
  const gatos=[...fila.map(k=>({k,alvo:true})),...dorminhocos.map(k=>({k,alvo:false}))].map((o,i)=>({...o,x:lugares[i][0],y:lugares[i][1],achado:false,acordou:0}));
@@ -299,7 +299,7 @@ function procura(c,n,fim){
  // cada gato fica debaixo de duas camadas
  for(let v=0;v<2;v++)for(const o of gatos){const k=coisa(GRANDES,o.x+(Math.random()-.5)*(v?14:6),o.y-6+(v?(Math.random()-.5)*10:0));k.a*=.3;coisas.push(k)}
  for(let i=0;i<26+n;i++)coisas.push(coisa(PEQUENAS,25+Math.random()*310,115+Math.random()*330));
- const DUR=Math.round(10+quantos*11-n*.4);
+ const DUR=Math.round(30-n*.5);
  let resta=DUR,pego=null,fala="",ft=0,muda=10,pata=null,fimEm=0;
  const diz=(txt,s=1.8)=>{fala=txt;ft=s};
  const atual=()=>gatos.find(o=>o.alvo&&!o.achado);
@@ -313,7 +313,7 @@ function procura(c,n,fim){
   else{resta-=5;q.acordou=1.2;navigator.vibrate?.(120);diz("Fssst! Acordou "+q.k.nome+" (-5s)")}};
  cv.onpointermove=e=>{if(!pego)return;const[x,y]=ponto(cv,e);pego.o.x=Math.max(10,Math.min(350,x+pego.dx));pego.o.y=Math.max(95,Math.min(505,y+pego.dy))};
  cv.onpointerup=cv.onpointercancel=()=>pego=null;
- cabeca("Fase "+(n+1)+": ache "+(quantos>1?quantos+" gatos, um de cada vez":c.nome)+" em "+DUR+" segundos. Arraste as coisas!",cv);
+ cabeca("Fase "+(n+1)+": ache "+c.nome+" em "+DUR+" segundos. Arraste as coisas!",cv);
  const caixa=(x,y,w,h,r,cor)=>{g.beginPath();g.roundRect(x,y,w,h,r);g.fillStyle=cor;g.fill();g.stroke()};
  function desenha(o){const{w,h}=o;g.save();g.translate(o.x,o.y);g.rotate(o.a);g.lineWidth=2;g.strokeStyle="#0006";
   if(o.tipo==="caixa"){caixa(-w/2,-h/2,w,h,6,"#b9874f");g.fillStyle="#e8cf9a";g.fillRect(-9,-h/2,18,h);g.beginPath();g.moveTo(-w/2,-h/6);g.lineTo(w/2,-h/6);g.stroke()}
@@ -326,7 +326,7 @@ function procura(c,n,fim){
   g.restore()}
  cv._jogo={gatos,coisas:()=>coisas};
  laco((dt,t)=>{ft-=dt;
-  if(fimEm){fimEm-=dt;if(fimEm<=0){fim(true,vilao.nome+" atormentou "+fila.map(k=>k.nome).join(", ")+" e sobraram "+Math.ceil(resta)+" segundos");return false}}
+  if(fimEm){fimEm-=dt;if(fimEm<=0){fim(true,vilao.nome+" atormentou "+c.nome+" e sobraram "+Math.ceil(resta)+" segundos");return false}}
   else{resta-=dt;muda-=dt;
    // nas fases altas o procurado troca de esconderijo
    const p=atual();if(p&&n>=4&&muda<=0&&!pego){const k=um(coisas.filter(o=>GRANDES[o.tipo]&&Math.hypot(o.x-p.x,o.y-p.y)>90&&o.y>140&&o.y<430));if(k){p.x=k.x;p.y=k.y+6;coisas.splice(coisas.indexOf(k),1);coisas.push(k);diz("Ouvi "+p.k.nome+" correndo! 👂")}muda=10}}
@@ -337,7 +337,7 @@ function procura(c,n,fim){
   const p=atual();if(p&&n<2&&!fimEm&&t%5<1){const[cor]=PELO[(p.k.cor||"").trim().toLowerCase()]||["#f3c48b"],bx=p.x+34,by=p.y+30;g.lineCap="round";for(const[lw,co]of[[13,"#fff"],[9,cor]]){g.lineWidth=lw;g.strokeStyle=co;g.beginPath();g.moveTo(bx,by);g.quadraticCurveTo(bx+24,by+6,bx+20+Math.sin(t*10)*6,by-22);g.stroke()}}
   g.fillStyle="#08130ee8";g.fillRect(0,0,360,88);g.fillRect(0,462,360,58);
   g.textBaseline="middle";const q=atual()||gatos[0];g.save();g.translate(180,50);gatinho(g,q.k,0,.6);g.restore();
-  g.font="bold 20px system-ui";g.fillStyle="#ffd166";g.textAlign="left";g.fillText("⏱️ "+Math.max(0,Math.ceil(resta)),12,30);g.textAlign="right";g.fillText(gatos.filter(o=>o.achado).length+"/"+quantos,348,30);
+  g.font="bold 20px system-ui";g.fillStyle="#ffd166";g.textAlign="left";g.fillText("⏱️ "+Math.max(0,Math.ceil(resta)),12,30);
   g.textAlign="left";g.fillStyle="#fff";g.font="bold 17px system-ui";g.fillText("Ache:",12,66);g.textAlign="right";g.fillText(q.k.nome,348,66);
   g.save();g.translate(34,495);gatinho(g,vilao,t,.6);g.restore();
   g.textAlign="left";g.font="bold 16px system-ui";g.fillStyle="#fff";g.fillText(ft>0?fala:vilao.nome+" tá de olho... 👀",70,492,282);
