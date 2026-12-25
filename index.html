@@ -678,11 +678,11 @@ function carinha(c){const id=(c.nome||"").trim().toLowerCase(),im=IMG[id]&&IMG[i
  const m=MAT["cara"+id]||(MAT["cara"+id]=(()=>{const t=new THREE.Texture(im);t.minFilter=THREE.LinearFilter;t.needsUpdate=true;return new THREE.SpriteMaterial({map:t,alphaTest:.3})})());
  const q=new THREE.Sprite(m);q.scale.set(2.2*im.width/im.height,2.2,1);return q}
 // vilão original: Noel Ranzinza, o gato roxo que rouba moedas
-function ranzinza(){const g=new THREE.Group(),treno=modelo("sled",4.5);g.add(treno);sombra(g,2.6,2.6);
+function ranzinza(gigante){const g=new THREE.Group(),treno=modelo("sled",4.5);g.add(treno);sombra(g,2.6,2.6);
  const gato=gato3d({nome:"noel",cor:"roxa"});gato.position.set(0,.9,0);gato.scale.setScalar(1.25);g.add(gato);
  peca(g,BOLA(),"#f4f4f4",0,2.7,.8,.75,.65,.35);for(const l of[-1,1])peca(g,CUBO(),"#2a1145",l*.35,3.95,1,.6,.14,.14).rotation.z=l*.45;
  peca(g,BOLA(),"#1f3f8f",1.5,2,-.5,1.1,1.25,1.1);
- const q=placa("Noel Ranzinza");q.scale.set(9,2.25,1);q.position.y=6.8;g.add(q);return g}
+ if(!gigante){const q=placa("Noel Ranzinza");q.scale.set(9,2.25,1);q.position.y=6.8;g.add(q)}return g}
 // piloto: avatar de costas; gato novo sem arte usa o boneco 3D
 const PILOTO={};
 for(const[id,src]of Object.entries(COSTAS)){const i=new Image();i.src=src;PILOTO[id]=i}
@@ -772,6 +772,24 @@ function pintarCasa(g,v){const[par,esc,telha]=[["#c9503a","#93331f","#6e2a20"],[
  for(let x=30;x<=360;x+=30)bola(x,382,24+(x%3)*3,"#eef3ff")}
 function lojinha(n){const g=new THREE.Group(),v=n%5,m=MAT["casa"+v]||(MAT["casa"+v]=(()=>{const c=el("canvas",{width:384,height:400});pintarCasa(c.getContext("2d"),v);const t=new THREE.CanvasTexture(c);t.minFilter=THREE.LinearFilter;return new THREE.SpriteMaterial({map:t,alphaTest:.04,transparent:true})})());
  const q=new THREE.Sprite(m);q.center.set(.5,.05);q.scale.set(12.5,13,1);g.add(q);return g}
+// pinheiro pintado, com neve, bolas e estrela
+function pintarPinheiro(g,v){const bola=(x,y,r,c)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,7);g.fill()};
+ g.fillStyle="#6b3d1e";g.fillRect(112,330,32,50);
+ [[350,116,190],[280,100,130],[215,82,75],[155,60,32]].forEach(([base,meia,topo])=>{const q=g.createLinearGradient(128-meia,0,128+meia,0);q.addColorStop(0,"#2e9458");q.addColorStop(.55,"#1c7042");q.addColorStop(1,"#0f4a2c");g.fillStyle=q;
+  g.beginPath();g.moveTo(128,topo);g.quadraticCurveTo(128+meia*.45,base-35,128+meia,base);for(let i=4;i>=-4;i--)g.quadraticCurveTo(128+i*meia/4+meia/8,base+(i%2?14:-4),128+i*meia/4,base-4);g.quadraticCurveTo(128-meia*.45,base-35,128,topo);g.fill();
+  for(let i=-3;i<=3;i++)bola(128+i*meia/4.2,base-8+Math.abs(i%2)*5,9,"#f4f8ff")});
+ for(let i=0;i<24;i++){const y=80+i*11,m=(y-40)*.32,x=128+Math.sin(i*2.4+v)*m,c=FESTA[(i+v)%5];bola(x,y,13,c+"40");bola(x,y,6.5,c);bola(x-2,y-2,2,"#fff")}
+ g.fillStyle="#ffd166";g.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,r=i%2?10:24;g.lineTo(128+Math.cos(a)*r,32+Math.sin(a)*r)}g.fill();
+ for(let x=55;x<=205;x+=30)bola(x,382,20,"#eef3ff")}
+function pinheiro(n){const g=new THREE.Group(),v=n%3,m=MAT["pinho"+v]||(MAT["pinho"+v]=(()=>{const c=el("canvas",{width:256,height:400});pintarPinheiro(c.getContext("2d"),v);const t=new THREE.CanvasTexture(c);t.minFilter=THREE.LinearFilter;return new THREE.SpriteMaterial({map:t,alphaTest:.04,transparent:true})})());
+ const q=new THREE.Sprite(m);q.center.set(.5,.05);q.scale.set(7.5,11.7,1);g.add(q);return g}
+// rua de pedrinhas
+function calcada(X,Y,de,ate){const m=MAT.pedra||(MAT.pedra=(()=>{const c=el("canvas",{width:256,height:256}),g=c.getContext("2d");g.fillStyle="#574d68";g.fillRect(0,0,256,256);
+  for(let j=0;j<8;j++)for(let i=-1;i<9;i++){const x=i*32+(j%2)*16,y=j*32;g.fillStyle=["#6f6480","#756a86","#685e7a","#7b708b"][(i*3+j*5+8)%4];g.beginPath();g.ellipse(x+16,y+16,14,13,0,0,7);g.fill();g.fillStyle="#ffffff12";g.beginPath();g.ellipse(x+13,y+11,8,5,-.4,0,7);g.fill()}
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return new THREE.MeshBasicMaterial({map:t,side:THREE.DoubleSide})})());
+ const pos=[],uv=[];for(let d=de;d<ate;d+=60){const e=d+60,a=[X(d)-8,Y(d)+.025,-d*.1],b=[X(d)+8,Y(d)+.025,-d*.1],c=[X(e)+8,Y(e)+.025,-e*.1],f=[X(e)-8,Y(e)+.025,-e*.1],v0=d/80,v1=e/80;
+  pos.push(...a,...b,...c,...a,...c,...f);uv.push(0,v0,2,v0,2,v1,0,v0,2,v1,0,v1)}
+ const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));g.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));return new THREE.Mesh(g,m)}
 function muro(X,Y,de,ate,lat){const pos=[],cor=[],A=new THREE.Color("#d7263d"),B=new THREE.Color("#fff6ea");
  for(let d=de,n=0;d<ate;d+=55,n++){const c=n%2?A:B,a=[X(d)+lat,Y(d),-d*.1],b=[X(d+55)+lat,Y(d+55),-(d+55)*.1];
   for(const v of[a,b,[b[0],b[1]+.85,b[2]],a,[b[0],b[1]+.85,b[2]],[a[0],a[1]+.85,a[2]]]){pos.push(...v);cor.push(c.r,c.g,c.b)}}
@@ -790,12 +808,15 @@ function correr(eu){
  cena.background=new THREE.CanvasTexture(ceu);cena.fog=new THREE.Fog(F.ceu[1],70,230);
  cena.add(new THREE.HemisphereLight(0xffffff,0x40508a,.95));const sol=new THREE.DirectionalLight(0xfff0d0,.55);sol.position.set(5,10,6);cena.add(sol);
  const poe=(o,d,lat,y=0)=>{o.position.set(X(d)+lat,y+Y(d),-d*.1);o.userData.d=d;fixos.push(o);cena.add(o);return o};
- for(const[l0,l1,y,c1,c2,passo]of[[-90,90,-.06,F.neve[0],F.neve[1],120],[-8.8,8.8,0,"#d7263d","#ffffff",40],[-8,8,.02,"#3b3b53","#34344a",60],[-2.8,-2.55,.04,"#ffd166","#3a3a52",50],[2.55,2.8,.04,"#ffd166","#3a3a52",50]]){const m=fita(X,Y,-200,FIM+1800,l0,l1,y,c1,c2,passo);lixo.push(m);cena.add(m)}
+ for(const[l0,l1,y,c1,c2,passo]of[[-90,90,-.06,F.neve[0],F.neve[1],120],[-8.8,8.8,0,"#d7263d","#ffffff",40],[-2.8,-2.6,.05,"#ffd166","#8d7f92",50],[2.6,2.8,.05,"#ffd166","#8d7f92",50]]){const m=fita(X,Y,-200,FIM+1800,l0,l1,y,c1,c2,passo);lixo.push(m);cena.add(m)}
  for(let n=0,d=-100;d<FIM+1400;n++,d+=110)for(const l of[-1,1]){const tipo=n%3===0?"casa":"arvore";
   if(n%2===0){const poste=modelo("lantern",2.6),f=brilho(FESTA[(n+(l>0))%5],4.2);f.position.y=3.2;poste.add(f);poe(poste,d+55,l*9.8)}
   else{const bengala=modelo(l>0?"candy-cane-red":"candy-cane-green",8);bengala.rotation.y=l>0?0:Math.PI;poe(bengala,d+55,l*9.8)}
   if(n%2){const[nome,e]=ENFEITES[(n+(l>0)*3)%ENFEITES.length],x=modelo(nome,e);x.rotation.y=-l*.8;poe(x,d+25,l*12)}
-  const tema=F.cena[(n+(l>0))%F.cena.length],o=tema==="casa"?lojinha(n+(l>0)*2):tema==="arvore"?arvore(n+(l>0)):tema==="boneco"?boneco():tema==="monte"?modelo("snow-pile",9):tema==="trem"?modelo("train-locomotive",10):tema==="doce"?modelo("candy-cane-red",20):tema==="biscoito"?modelo("gingerbread-man",14):tema==="caixas"?modelo("present-b-round",12):tema==="soldado"?modelo("nutcracker",6):tema==="rena"?modelo("reindeer",5):modelo("sled",9);poe(o,d,l*(15+(n*7%9)))}
+  const tema=F.cena[(n+(l>0))%F.cena.length],o=tema==="casa"?lojinha(n+(l>0)*2):tema==="arvore"?pinheiro(n+(l>0)):tema==="boneco"?boneco():tema==="monte"?modelo("snow-pile",9):tema==="trem"?modelo("train-locomotive",10):tema==="doce"?modelo("candy-cane-red",20):tema==="biscoito"?modelo("gingerbread-man",14):tema==="caixas"?modelo("present-b-round",12):tema==="soldado"?modelo("nutcracker",6):tema==="rena"?modelo("reindeer",5):modelo("sled",9);poe(o,d,l*(15+(n*7%9)))}
+{const m=calcada(X,Y,-200,FIM+1800);lixo.push({geometry:m.geometry,material:{dispose(){}}});cena.add(m)}
+ // Noel Ranzinza gigante na beira da vila
+ for(let d=900,n=0;d<FIM;d+=2900,n++){const g=ranzinza(true);g.scale.setScalar(5);g.rotation.y=(n%2?1:-1)*.35;poe(g,d,(n%2?-1:1)*19,4)}
  for(const l of[-9,9]){const m=muro(X,Y,-200,FIM+1800,l);lixo.push(m);cena.add(m)}
  poe(arcoPet("Vila Natalina Pet"),170,0);
  for(let d=1100,n=0;d<FIM-300;d+=650,n++)poe(n%3===2?arcoPet():varal(),d,0);
