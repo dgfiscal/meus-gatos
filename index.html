@@ -285,8 +285,8 @@ function derrubaTudo(c,n,fim){
 function procura(c,n,fim){
  const cv=tela(),g=cv.getContext("2d"),vilao=cats.find(k=>k.id==="tinhoso")||{nome:"Tinhoso",cor:"Frajola"};
  const emb=a=>{for(let i=a.length-1;i>0;i--){const k=Math.random()*(i+1)|0;[a[i],a[k]]=[a[k],a[i]]}return a};
- const outros=emb(cats.filter(k=>k.id!==c.id&&k.id!==vilao.id)),quantos=1,dormem=n<4?2:n<12?3:4;
- const fila=[c],dorminhocos=outros.slice(0,dormem); // os outros dormem escondidos para atrapalhar
+ const outros=emb(cats.filter(k=>k.id!==c.id&&k.id!==vilao.id)),quantos=1;
+ const fila=[c],dorminhocos=outros; // todos os outros gatos ficam escondidos também // os outros dormem escondidos para atrapalhar
  // lugares separados para os gatos
  const lugares=emb([[70,165],[180,160],[290,170],[65,285],[185,280],[295,290],[75,395],[180,400],[290,390]]);
  const gatos=[...fila.map(k=>({k,alvo:true})),...dorminhocos.map(k=>({k,alvo:false}))].map((o,i)=>({...o,x:lugares[i][0],y:lugares[i][1],achado:false,acordou:0}));
@@ -295,11 +295,11 @@ function procura(c,n,fim){
  const EMOJI={meia:"🧦",tenis:"👟",urso:"🧸",novelo:"🧶",tigela:"🥣",presente:"🎁",papel:"🧻"};
  const coisa=(tipos,x,y)=>{const tipo=um(Object.keys(tipos)),[w,h]=tipos[tipo];return{tipo,x,y,w,h,a:(Math.random()-.5)*.7,cor:um(CORES)}};
  let coisas=[];
- for(let i=0;i<20+n;i++)coisas.push(coisa(GRANDES,40+Math.random()*280,140+Math.random()*290));
- // cada gato fica debaixo de duas camadas
- for(let v=0;v<2;v++)for(const o of gatos){const k=coisa(GRANDES,o.x+(Math.random()-.5)*(v?14:6),o.y-6+(v?(Math.random()-.5)*10:0));k.a*=.3;coisas.push(k)}
+ for(let i=0;i<24+n;i++)coisas.push(coisa(GRANDES,40+Math.random()*280,140+Math.random()*290));
+ // duas camadas em cada lugar, com ou sem gato
+ for(let v=0;v<2;v++)for(const o of lugares.map(([x,y])=>({x,y}))){const k=coisa(GRANDES,o.x+(Math.random()-.5)*(v?14:6),o.y-6+(v?(Math.random()-.5)*10:0));k.a*=.3;coisas.push(k)}
  for(let i=0;i<26+n;i++)coisas.push(coisa(PEQUENAS,25+Math.random()*310,115+Math.random()*330));
- const DUR=Math.round(30-n*.5);
+ const DUR=60-n;
  let resta=DUR,pego=null,fala="",ft=0,muda=10,pata=null,fimEm=0;
  const diz=(txt,s=1.8)=>{fala=txt;ft=s};
  const atual=()=>gatos.find(o=>o.alvo&&!o.achado);
@@ -333,8 +333,6 @@ function procura(c,n,fim){
   g.clearRect(0,0,360,520);g.fillStyle="#c9a574";g.fillRect(0,0,360,520);g.strokeStyle="#a98355";g.lineWidth=2;for(let y=90;y<520;y+=38){g.beginPath();g.moveTo(0,y);g.lineTo(360,y);g.stroke()}
   for(const o of gatos){g.save();g.translate(o.x,o.y);o.acordou-=dt;gatinho(g,o.k,o.acordou>0?t*3:t*.15,.8);if(o.achado){g.font="28px system-ui";g.fillText("💢",24,-34)}g.restore()}
   coisas.forEach(desenha);
-  // o rabinho entrega o esconderijo de vez em quando
-  const p=atual();if(p&&n<2&&!fimEm&&t%5<1){const[cor]=PELO[(p.k.cor||"").trim().toLowerCase()]||["#f3c48b"],bx=p.x+34,by=p.y+30;g.lineCap="round";for(const[lw,co]of[[13,"#fff"],[9,cor]]){g.lineWidth=lw;g.strokeStyle=co;g.beginPath();g.moveTo(bx,by);g.quadraticCurveTo(bx+24,by+6,bx+20+Math.sin(t*10)*6,by-22);g.stroke()}}
   g.fillStyle="#08130ee8";g.fillRect(0,0,360,88);g.fillRect(0,462,360,58);
   g.textBaseline="middle";const q=atual()||gatos[0];g.save();g.translate(180,50);gatinho(g,q.k,0,.6);g.restore();
   g.font="bold 20px system-ui";g.fillStyle="#ffd166";g.textAlign="left";g.fillText("⏱️ "+Math.max(0,Math.ceil(resta)),12,30);
