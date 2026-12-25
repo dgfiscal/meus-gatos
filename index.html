@@ -264,20 +264,26 @@ function casaTelhado(g,o,x,i,t){
  g.globalAlpha=1;
 }
 function pulaTelhado(c,n,fim){
- const cv=tela(),g=cv.getContext("2d"),X=80,vel=150+n*9,total=8+n,cena=cenarioNatal();
+ const cv=tela(),g=cv.getContext("2d"),X=80,meta=8+n,recorde=recs.telhado_rec||0,cena=cenarioNatal();
  const telhados=[{x:0,w:330,y:380,ch:null,p:null}];
- for(let i=1;i<=total;i++){const a=telhados[i-1],vao=Math.min(50+n*5,vel*.45)*(.75+Math.random()*.25),w=230+Math.random()*90-n*3,y=Math.max(320,Math.min(430,a.y+(Math.random()*2-1)*(14+n*1.6))),x=a.x+a.w+vao;
-  const chamine=i>1&&i<total&&Math.random()<.2+n*.028?x+w*.62:null;telhados.push({x,w,y,ch:chamine,p:{x:x+w*.3,y:y-60-Math.random()*50,ok:false}})}
+ // telhados sem fim; a velocidade sobe aos poucos
+ let vel=135+n*7,liberou=false;
+ const novo=()=>{const i=telhados.length,a=telhados[i-1],vao=Math.min(50+n*5,vel*.45)*(.75+Math.random()*.25),w=Math.max(170,230+Math.random()*90-n*3),y=Math.max(320,Math.min(430,a.y+(Math.random()*2-1)*(14+n*1.6))),x=a.x+a.w+vao;
+  const chamine=i>2&&Math.random()<.18+n*.025?x+w*.62:null;telhados.push({x,w,y,ch:chamine,p:{x:x+w*.3,y:y-60-Math.random()*50,ok:false}})};
+ while(telhados.length<6)novo();
  let dist=0,y=380,vy=0,saltos=0,vidas=3,presentes=0,inv=0;
  cv.onpointerdown=()=>{if(saltos<2){vy=-520;saltos++;som("pulo");navigator.vibrate?.(15)}};
  onkeydown=e=>{if(e.key===" "||e.key==="ArrowUp")cv.onpointerdown()};
- cabeca("Fase "+(n+1)+": passe por "+total+" telhados. Toque na tela para pular.",cv);
+ cabeca("Fase "+(n+1)+": corra até cair (3 vidas). Toque para pular. Com "+meta+" telhados, libera a próxima fase.",cv);
  laco((dt,t)=>{
+  const passados=telhados.filter(o=>o.x<dist+X).length-1;
+  vel=Math.min(300,135+n*7+passados*2);
+  while(telhados[telhados.length-1].x-dist<800)novo();
   dist+=vel*dt;inv-=dt;const pe=dist+X,antes=y;vy+=1400*dt;y+=vy*dt;
   const t0=telhados.find(o=>pe>o.x-10&&pe<o.x+o.w+10);
   if(t0&&vy>=0&&antes<=t0.y+6&&y>=t0.y){y=t0.y;vy=0;saltos=0}
   if(t0?.ch&&inv<=0&&Math.abs(pe-t0.ch)<22&&y>t0.y-38){vidas--;inv=1.2;som("ai");navigator.vibrate?.(90)}
-  if(y>600){som("ai");vidas--;inv=1.5;const prox=telhados.find(o=>o.x+o.w>pe+60)||telhados[total];dist=prox.x+20-X;y=prox.y-80;vy=0;saltos=1}
+  if(y>600){som("ai");vidas--;inv=1.5;const prox=telhados.find(o=>o.x+o.w>pe+60)||telhados[telhados.length-1];dist=prox.x+20-X;y=prox.y-80;vy=0;saltos=1}
   for(const o of telhados)if(o.p&&!o.p.ok&&Math.abs(pe-o.p.x)<32&&Math.abs(y-25-o.p.y)<42){o.p.ok=true;presentes++;som("moeda")}
   cena.fundo(g,dist,t);
   g.textAlign="center";g.textBaseline="middle";
@@ -289,9 +295,10 @@ function pulaTelhado(c,n,fim){
   cena.neve(g,dt,t);
   if(inv<=0||Math.floor(t*10)%2){g.save();g.translate(X,y-22);gatinho(g,c,t,.75);g.restore()}
   const feitos=telhados.filter(o=>o.x<pe).length-1;
-  placar(g,"❤️".repeat(Math.max(0,vidas)),"🏠 "+feitos+"/"+total+"  🎁 "+presentes);
-  if(vidas<=0){fim(false,c.nome+" chegou ao telhado "+feitos+" de "+total);return false}
-  if(pe>telhados[total].x+60){fim(true,c.nome+" pegou "+presentes+" de "+total+" presentes");return false}
+  placar(g,"❤️".repeat(Math.max(0,vidas)),"🏠 "+feitos+(feitos<meta?"/"+meta:" ⭐")+"  🎁 "+presentes);
+  if(!liberou&&feitos>=meta){liberou=true;som("vitoria")}
+  if(vidas<=0){const melhor=feitos>recorde;if(melhor){recs.telhado_rec=feitos;db.collection("recordes").doc("telhado_rec").set({pts:feitos}).catch(()=>{})}
+   fim(feitos>=meta,c.nome+" correu "+feitos+" telhados e pegou "+presentes+" presentes"+(melhor?". Recorde novo! 🏆":" (recorde: "+recorde+")")+(feitos<meta?" · faltaram "+(meta-feitos)+" para a próxima fase":""));return false}
  });
 }
 
