@@ -98,9 +98,11 @@ addEventListener("contextmenu",e=>{if(!e.target.closest("input,textarea"))e.prev
 <script>
 /* Dados guardados só neste aparelho */
 const CHAVE="meusgatos",ouvintes={};
-const semente={gatos:Object.fromEntries([["gato","Gato","Macho","Cinza","2018-10-30"],["haru","Haru","Fêmea","Laranja","2026-10-19"],["jade","Jade","Fêmea","Escaminha","2012-03-01"],["ravena","Ravena","Fêmea","Preta","2024-11-30"],["sushi","Sushi","Macho","Laranja","2026-01-18"],["tinhoso","Tinhoso","Macho","Frajola","2025-07-18"]].map(([id,nome,sexo,cor,nasc])=>[id,{nome,sexo,cor,nasc,comida:"",obs:"",foto:""}]))};
+const semente={gatos:Object.fromEntries([["gato","Gato","Macho","Cinza","2018-10-30"],["haru","Haru","Fêmea","Laranja","2026-10-19"],["jade","Jade","Fêmea","Escaminha","2012-03-01"],["ravena","Ravena","Fêmea","Preta","2024-11-30"],["sushi","Sushi","Macho","Laranja e branco","2026-01-18"],["tinhoso","Tinhoso","Macho","Frajola","2025-07-18"]].map(([id,nome,sexo,cor,nasc])=>[id,{nome,sexo,cor,nasc,comida:"",obs:"",foto:""}]))};
 let BASE;try{BASE=JSON.parse(localStorage.getItem(CHAVE))}catch(e){}
 BASE=BASE||semente;
+// correção: o Sushi é laranja e branco (vale para quem já tinha os dados salvos)
+if(BASE.gatos?.sushi?.cor==="Laranja"){BASE.gatos.sushi.cor="Laranja e branco";try{localStorage.setItem(CHAVE,JSON.stringify(BASE))}catch(e){}}
 function gravar(nome,mudar){const antes=JSON.stringify(BASE);mudar(BASE[nome]=BASE[nome]||{});
  try{localStorage.setItem(CHAVE,JSON.stringify(BASE))}catch(e){BASE=JSON.parse(antes);return Promise.reject(e)}
  avisar(nome);return Promise.resolve()}
@@ -286,7 +288,7 @@ function modal(titulo,campos,salvar,apagar){
  let armado=false;
  const del=apagar&&el("button",{type:"button",textContent:"Apagar",onclick:async()=>{if(!armado){armado=true;del.textContent="Toque de novo para apagar";return}try{await apagar();dlg.close()}catch(e){erro.textContent="Não consegui apagar. Verifique se você tem permissão de edição."}}});
  form.replaceChildren(el("h2",{textContent:titulo}),...campos,erro,el("div",{className:"row"},ok,el("button",{type:"button",textContent:"Cancelar",onclick:()=>dlg.close()}),del));
- form.onsubmit=async ev=>{ev.preventDefault();ok.disabled=true;erro.textContent="";try{await salvar(form.elements);dlg.close()}catch(e){erro.textContent="Não salvou. Verifique a conexão e a permissão de edição."}ok.disabled=false};
+ form.onsubmit=async ev=>{ev.preventDefault();ok.disabled=true;erro.textContent="";try{await salvar(form.elements);dlg.close()}catch(e){erro.textContent=e.aviso||"Não salvou. Tente de novo."}ok.disabled=false};
  dlg.showModal()}
 function abrirGato(c){
  const sx=el("select",{name:"sexo"},...["","Fêmea","Macho"].map(v=>el("option",{value:v,textContent:v||"não informado"})));sx.value=c?.sexo||"";
@@ -319,20 +321,20 @@ const ceu=document.getElementById("ceu"),cg=ceu.getContext("2d");
  if(!ceu.hidden&&!jogando){if(ceu.width!==innerWidth||ceu.height!==innerHeight){ceu.width=innerWidth;ceu.height=innerHeight}cg.clearRect(0,0,ceu.width,ceu.height);festa(cg,ceu.width,ceu.height,(ms||0)/1000)}
  requestAnimationFrame(brilhar)})();
 // ---- jogo ----
-const PELO={preta:["#17171b"],cinza:["#8d939c"],laranja:["#f08a2c","#c8641a"],tigrada:["#9a7650","#4a3320"],frajola:["#17171b"],escaminha:["#17171b"]};
+const PELO={preta:["#17171b"],cinza:["#8d939c"],laranja:["#f08a2c","#c8641a"],tigrada:["#9a7650","#4a3320"],frajola:["#17171b"],"laranja e branco":["#f08a2c","#c8641a"],escaminha:["#17171b"]};
 const OURO=["#e0a93a","#f4cd6a","#b9822a"];
 function gatinho(g,c,t,s=1){
- const cor=(c.cor||"").trim().toLowerCase(),[base,listra]=PELO[cor]||["#f3c48b"],frajola=cor==="frajola",escuro=cor==="preta"||frajola||cor==="escaminha";
+ const cor=(c.cor||"").trim().toLowerCase(),[base,listra]=PELO[cor]||["#f3c48b"],frajola=cor==="frajola",escuro=cor==="preta"||frajola||cor==="escaminha",peitoBranco=frajola||cor==="laranja e branco";
  g.save();g.scale(s,s);g.lineWidth=2.5;g.strokeStyle=escuro?"#cfe9d8":"#1d1d1d";g.lineJoin="round";g.lineCap="round";
  const forma=(f,cor)=>{g.beginPath();f();g.fillStyle=cor;g.fill();g.stroke()};
  g.save();g.lineWidth=9;g.strokeStyle=base;g.beginPath();g.moveTo(16,26);g.quadraticCurveTo(46,30,38+Math.sin(t*9)*6,-2);g.stroke();g.restore();
  forma(()=>g.ellipse(0,20,22,21,0,0,7),base);
  for(const l of[-1,1]){forma(()=>{g.moveTo(l*27,-10);g.lineTo(l*25,-41);g.lineTo(l*7,-27);g.closePath()},base);g.fillStyle="#f5a3b5";g.beginPath();g.moveTo(l*23,-20);g.lineTo(l*22,-33);g.lineTo(l*13,-26);g.fill()}
  forma(()=>g.ellipse(0,-10,28,23,0,0,7),base);
- if(frajola){g.fillStyle="#fff";g.beginPath();g.ellipse(0,0,15,11,0,0,7);g.ellipse(0,25,12,14,0,0,7);g.fill()}
+ if(peitoBranco){g.fillStyle="#fff";g.beginPath();g.ellipse(0,0,15,11,0,0,7);g.ellipse(0,25,12,14,0,0,7);g.fill()}
  if(cor==="escaminha")[[-18,-19,4,3],[-9,-27,3,4],[17,-3,5,3],[21,-17,3,3],[-21,1,3,2],[4,-25,2,3],[-13,17,6,4],[12,27,5,4],[15,10,3,4],[-4,31,3,2],[-15,33,3,3]].forEach(([x,y,a,b],i)=>{g.fillStyle=OURO[i%3];g.beginPath();g.ellipse(x,y,a,b,i,0,7);g.fill()});
  if(listra){g.strokeStyle=listra;g.lineWidth=3.5;for(const x of[-8,0,8]){g.beginPath();g.moveTo(x,-31);g.lineTo(x,-23);g.stroke()}}
- g.strokeStyle=escuro?"#cfe9d8":"#1d1d1d";g.lineWidth=2.5;for(const l of[-1,1])forma(()=>g.ellipse(l*11,39+Math.sin(t*12+l)*3,8,5,0,0,7),frajola?"#fff":base);
+ g.strokeStyle=escuro?"#cfe9d8":"#1d1d1d";g.lineWidth=2.5;for(const l of[-1,1])forma(()=>g.ellipse(l*11,39+Math.sin(t*12+l)*3,8,5,0,0,7),peitoBranco?"#fff":base);
  for(const l of[-1,1]){g.fillStyle="#d8f06a";g.beginPath();g.ellipse(l*10,-12,6,7,0,0,7);g.fill();g.fillStyle="#111";g.beginPath();g.ellipse(l*10,-12,2.2,5.5,0,0,7);g.fill();
   g.strokeStyle=escuro&&!frajola?"#ddd":"#333";g.lineWidth=1.2;for(const d of[-3,3]){g.beginPath();g.moveTo(l*14,-1);g.lineTo(l*34,-1+d);g.stroke()}}
  g.fillStyle="#f27d97";g.beginPath();g.moveTo(-4,-4);g.lineTo(4,-4);g.lineTo(0,1);g.fill();
@@ -389,18 +391,18 @@ const mat=(cor,luz)=>MAT[cor+(luz?"L":"")]||(MAT[cor+(luz?"L":"")]=luz?new THREE
 function peca(pai,g,cor,x,y,z,sx=1,sy=sx,sz=sx,luz){const m=new THREE.Mesh(g,mat(cor,luz));m.position.set(x,y,z);m.scale.set(sx,sy,sz);pai.add(m);return m}
 const BOLA=()=>geo("bola",()=>new THREE.SphereGeometry(1,20,16)),CONE=()=>geo("cone",()=>new THREE.ConeGeometry(1,1,18)),TETO=()=>geo("teto",()=>new THREE.ConeGeometry(1,1,4)),CUBO=()=>geo("cubo",()=>new THREE.BoxGeometry(1,1,1)),CIL=()=>geo("cil",()=>new THREE.CylinderGeometry(1,1,1,18));
 function gato3d(c){
- const g=new THREE.Group(),cor=(c.cor||"").trim().toLowerCase(),[base,listra]=PELO[cor]||["#f3c48b"],fraj=cor==="frajola",branco="#ffffff";
+ const g=new THREE.Group(),cor=(c.cor||"").trim().toLowerCase(),[base,listra]=PELO[cor]||["#f3c48b"],fraj=cor==="frajola",peito=fraj||cor==="laranja e branco",branco="#ffffff";
  peca(g,BOLA(),base,0,.9,0,.75,.85,.7);
  const cab=new THREE.Group();cab.position.set(0,2.1,0);g.add(cab);
  peca(cab,BOLA(),base,0,0,0,.95,.82,.8);
  for(const l of[-1,1]){peca(cab,CONE(),base,l*.6,.75,0,.33,.75,.25).rotation.z=-l*.35;peca(cab,CONE(),"#f5a3b5",l*.6,.72,-.12,.2,.5,.12).rotation.z=-l*.35;
   peca(cab,BOLA(),"#d8f06a",l*.34,.08,-.72,.19,.22,.1,true);peca(cab,BOLA(),"#111111",l*.34,.08,-.81,.06,.17,.04,true);
   for(const d of[-.08,.08])peca(cab,CUBO(),cor==="preta"||fraj?"#dddddd":"#333333",l*.85,-.18+d,-.62,.6,.02,.02,true).rotation.z=l*d*2;
-  peca(g,BOLA(),fraj?branco:base,l*.42,1.05,-.72,.22,.2,.26)}
+  peca(g,BOLA(),peito?branco:base,l*.42,1.05,-.72,.22,.2,.26)}
  peca(cab,BOLA(),"#f27d97",0,-.17,-.82,.11,.08,.08);
  if(cor==="escaminha")[[-.55,.45,-.55],[.2,.6,-.55],[.7,-.1,-.5],[-.75,-.25,-.4],[.5,.5,.45],[-.4,.35,.65],[0,-.1,.78],[.75,.15,.3]].forEach(([x,y,z],i)=>peca(cab,BOLA(),OURO[i%3],x,y,z,.19,.15,.14));
  if(cor==="escaminha")[[-.55,1.25,.4],[.5,.8,.48],[0,1.45,.55],[.65,1.3,-.1],[-.68,.65,-.05],[-.2,.55,.62]].forEach(([x,y,z],i)=>peca(g,BOLA(),OURO[i%3],x,y,z,.2,.18,.14));
- if(fraj){peca(cab,BOLA(),branco,0,-.3,-.55,.5,.34,.34);peca(g,BOLA(),branco,0,.85,-.42,.48,.6,.34)}
+ if(peito){peca(cab,BOLA(),branco,0,-.3,-.55,.5,.34,.34);peca(g,BOLA(),branco,0,.85,-.42,.48,.6,.34)}
  if(listra)for(const x of[-.25,0,.25])peca(cab,CUBO(),listra,x,.6,-.45,.09,.35,.09).rotation.x=.7;
  peca(cab,CONE(),"#c62f3b",.12,1.05,.1,.55,.9,.55).rotation.z=-.3;peca(cab,CIL(),branco,0,.7,.05,.58,.16,.58);peca(cab,BOLA(),branco,.27,1.52,.1,.18);
  const rabo=peca(g,geo("rabo",()=>new THREE.TorusGeometry(.6,.17,10,20,4)),base,.55,1.1,.75);rabo.rotation.y=1.2;g.userData.rabo=rabo;
@@ -594,9 +596,9 @@ const dias=(a,b)=>Math.round((new Date(b+"T12:00")-new Date(a+"T12:00"))/864e5);
 const mais=(d,n)=>new Date(new Date(d+"T12:00").getTime()+n*864e5).toLocaleDateString("sv");
 const chave=x=>x.item.trim().toLowerCase();
 // duração: média das compras já encerradas do mesmo item; sem histórico, vale a estimativa informada
-function duracao(x){const f=compras.filter(o=>o.fim&&chave(o)===chave(x));return f.length?Math.max(1,Math.round(f.reduce((t,o)=>t+dias(o.data,o.fim),0)/f.length)):x.estimativa||0}
-function acabando(){const u=new Map();[...compras].sort((a,b)=>a.data.localeCompare(b.data)).forEach(x=>u.set(chave(x),x));return [...u.values()].filter(x=>!x.fim&&duracao(x)&&dias(hoje(),mais(x.data,duracao(x)))<=5)}
-function situacao(x){if(x.fim)return"durou "+dias(x.data,x.fim)+" dias";const d=duracao(x);if(!d)return"em uso há "+Math.max(0,dias(x.data,hoje()))+" dias";const r=dias(hoje(),mais(x.data,d));return r<0?"já deve ter acabado":r===0?"deve acabar hoje":"deve durar mais "+r+" dias"}
+function duracao(x){const f=compras.filter(o=>o.fim&&chave(o)===chave(x));return f.length?Math.max(1,Math.round(f.reduce((t,o)=>t+dias(o.inicio||o.data,o.fim),0)/f.length)):x.estimativa||0}
+function acabando(){const u=new Map();[...compras].sort((a,b)=>a.data.localeCompare(b.data)).forEach(x=>u.set(chave(x),x));return [...u.values()].filter(x=>!x.fim&&x.inicio&&duracao(x)&&dias(hoje(),mais(x.inicio,duracao(x)))<=5)}
+function situacao(x){const i=x.inicio||(x.fim?x.data:"");if(x.fim)return"usado de "+br(i)+" a "+br(x.fim)+" · durou "+dias(i,x.fim)+" dias";if(x.categoria==="Veterinário")return"";if(!i)return"ainda não começou a usar";const d=duracao(x),desde="usando desde "+br(i);if(!d)return desde+" · há "+Math.max(0,dias(i,hoje()))+" dias";const r=dias(hoje(),mais(i,d));return desde+" · "+(r<0?"já deve ter acabado":r===0?"deve acabar hoje":"deve durar mais "+r+" dias")}
 function linhaCompra(x){return el("button",{className:"card",onclick:()=>abrirCompra(x)},el("div",{className:"grow"},el("b",{textContent:"🛒 "+x.item}),el("div",{className:"warn",textContent:situacao(x)})))}
 function telaCompras(){
  const meses={};compras.forEach(x=>{const m=x.data.slice(0,7);meses[m]=(meses[m]||0)+x.valor});
@@ -604,12 +606,12 @@ function telaCompras(){
  app.append(el("div",{className:"topo"},el("h1",{textContent:reais(meses[atual])}),el("div",{textContent:"gastos com a tropa neste mês"})),
   el("button",{className:"pri",textContent:"+ Nova compra",onclick:()=>abrirCompra()}));
  if(ult.length)app.append(el("h2",{textContent:"Por mês"}),...ult.map(m=>el("div",{style:"margin-bottom:8px"},el("div",{className:"mut",textContent:m.split("-").reverse().join("/")+" · "+reais(meses[m])}),el("div",{style:"height:12px;border-radius:6px;background:var(--ac);width:"+Math.max(3,meses[m]/max*100)+"%"}))));
- app.append(el("h2",{textContent:"Compras"}),...(compras.length?[...compras].sort((a,b)=>b.data.localeCompare(a.data)).map(x=>el("div",{className:"card"},el("button",{className:"grow",style:"border:0;background:none;text-align:left;padding:0",onclick:()=>abrirCompra(x)},el("b",{textContent:x.item+" · "+reais(x.valor)}),el("div",{className:"mut",textContent:[x.categoria,x.qtd,br(x.data)].filter(Boolean).join(" · ")}),el("div",{className:"mut",textContent:situacao(x)})),!x.fim&&x.categoria!=="Veterinário"&&el("button",{textContent:"Acabou",onclick:()=>db.collection("compras").doc(x.id).update({fim:hoje()}).catch(()=>app.prepend(el("p",{className:"warn",textContent:"Não salvou. Tente de novo."})))}))):[el("p",{className:"mut",textContent:"Nenhuma compra ainda."})]))
+ app.append(el("h2",{textContent:"Compras"}),...(compras.length?[...compras].sort((a,b)=>b.data.localeCompare(a.data)).map(x=>el("div",{className:"card"},el("button",{className:"grow",style:"border:0;background:none;text-align:left;padding:0",onclick:()=>abrirCompra(x)},el("b",{textContent:x.item+" · "+reais(x.valor)}),el("div",{className:"mut",textContent:[x.categoria,x.qtd,br(x.data)].filter(Boolean).join(" · ")}),el("div",{className:"mut",textContent:situacao(x)})),!x.fim&&x.categoria!=="Veterinário"&&el("button",{textContent:x.inicio?"Acabou":"Comecei",onclick:()=>db.collection("compras").doc(x.id).update(x.inicio?{fim:hoje()}:{inicio:hoje()}).catch(()=>app.prepend(el("p",{className:"warn",textContent:"Não salvou. Tente de novo."})))}))):[el("p",{className:"mut",textContent:"Nenhuma compra ainda."})]))
 }
 function abrirCompra(x){
  const s=el("select",{name:"categoria"},...CATS.map(v=>el("option",{value:v,textContent:v})));s.value=x?.categoria||"Ração";
- modal(x?"Editar compra":"Nova compra",[campo("O que comprou (use sempre o mesmo nome)","item",x?.item,"text",{required:true}),el("label",{},"Categoria",s),campo("Valor total (R$)","valor",x?.valor,"number",{required:true,step:"0.01",min:"0",inputMode:"decimal"}),campo("Quantidade (ex.: 10 kg)","qtd",x?.qtd),campo("Data da compra","data",x?.data||hoje(),"date",{required:true}),campo("Quantos dias acha que dura (opcional)","estimativa",x?.estimativa,"number",{min:"1",inputMode:"numeric"}),campo("Acabou em","fim",x?.fim,"date")],
-  f=>(x?db.collection("compras").doc(x.id):db.collection("compras").doc()).set({item:f.item.value.trim(),categoria:f.categoria.value,valor:Number(f.valor.value),qtd:f.qtd.value.trim(),data:f.data.value,estimativa:Number(f.estimativa.value)||0,fim:f.fim.value}),
+ modal(x?"Editar compra":"Nova compra",[campo("O que comprou (use sempre o mesmo nome)","item",x?.item,"text",{required:true}),el("label",{},"Categoria",s),campo("Valor total (R$)","valor",x?.valor,"number",{required:true,step:"0.01",min:"0",inputMode:"decimal"}),campo("Quantidade (ex.: 10 kg)","qtd",x?.qtd),campo("Data da compra","data",x?.data||hoje(),"date",{required:true}),campo("Começou a usar em (pode preencher depois)","inicio",x?.inicio,"date"),campo("Quantos dias acha que dura (opcional)","estimativa",x?.estimativa,"number",{min:"1",inputMode:"numeric"}),campo("Acabou em (só quando acabar)","fim",x?.fim,"date")],
+  f=>{const de=f.inicio.value||f.data.value,ate=f.fim.value;if(ate&&(ate<de||ate>hoje()))throw{aviso:"Confira o 'Acabou em': não pode ser antes do começo nem no futuro."};return(x?db.collection("compras").doc(x.id):db.collection("compras").doc()).set({item:f.namedItem("item").value.trim(),inicio:f.inicio.value,categoria:f.categoria.value,valor:Number(f.valor.value),qtd:f.qtd.value.trim(),data:f.data.value,estimativa:Number(f.estimativa.value)||0,fim:f.fim.value})},
   x&&(()=>db.collection("compras").doc(x.id).delete()))}
 const fail=m=>app.replaceChildren(el("p",{textContent:m}));
 (async()=>{
