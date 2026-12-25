@@ -136,7 +136,7 @@ const EXTRAS={
  telhado:{nome:"🏠 Pula-telhado",titulo:"Pula-telhado de Natal 🏠",regra:"Toque para pular (toque de novo no ar para o pulo duplo). Pegue os presentes e não caia nem bata na chaminé.",quem:"Quem vai pular?",rodar:pulaTelhado},
  memoria:{nome:"🧠 Memória",titulo:"Memória dos gatos 🧠",regra:"Ache todos os pares antes do tempo acabar.",quem:"Quem vai jogar?",rodar:memoria},
  derruba:{nome:"🐾 Derruba",titulo:"Derruba tudo 🐾",regra:"Dê patadas nos enfeites, faça combo e pare quando aparecer 👀. Não encoste na árvore 🎄.",quem:"Quem vai aprontar?",rodar:derrubaTudo},
- procura:{nome:"😼 Cadê?",titulo:"O Tinhoso quer atormentar 😼",regra:"Arraste a bagunça, ache o gato escondido e toque nele. Acordar o gato errado custa 5 segundos.",quem:"Quem ele vai atormentar?",rodar:procura}};
+ procura:{nome:"😼 Ajude o Tinhoso",titulo:"Ajude o Tinhoso 😼",regra:"Arraste a bagunça, ache o gato escondido e toque nele. Acordar o gato errado custa 5 segundos.",quem:"Quem ele vai atormentar?",rodar:procura}};
 let nivelSel={},gatoSel=null;
 const liberada=m=>Math.min(19,recs["nivel_"+m]||0);
 const alvos=m=>m==="procura"?cats.filter(k=>k.id!=="tinhoso"):cats;
@@ -269,8 +269,8 @@ function derrubaTudo(c,n,fim){
 function procura(c,n,fim){
  const cv=tela(),g=cv.getContext("2d"),vilao=cats.find(k=>k.id==="tinhoso")||{nome:"Tinhoso",cor:"Frajola"};
  const emb=a=>{for(let i=a.length-1;i>0;i--){const k=Math.random()*(i+1)|0;[a[i],a[k]]=[a[k],a[i]]}return a};
- const outros=emb(cats.filter(k=>k.id!==c.id&&k.id!==vilao.id)),quantos=n<5?1:n<12?2:3;
- const fila=[c,...outros].slice(0,quantos),dorminhocos=outros.slice(quantos-1,quantos-1+Math.min(3,1+(n/6|0)));
+ const outros=emb(cats.filter(k=>k.id!==c.id&&k.id!==vilao.id)),quantos=n<4?2:n<12?3:4;
+ const fila=[c,...outros].slice(0,quantos),dorminhocos=outros.slice(quantos-1); // os outros dormem escondidos para atrapalhar
  // lugares separados para os gatos
  const lugares=emb([[70,165],[180,160],[290,170],[65,285],[185,280],[295,290],[75,395],[180,400],[290,390]]);
  const gatos=[...fila.map(k=>({k,alvo:true})),...dorminhocos.map(k=>({k,alvo:false}))].map((o,i)=>({...o,x:lugares[i][0],y:lugares[i][1],achado:false,acordou:0}));
@@ -279,11 +279,12 @@ function procura(c,n,fim){
  const EMOJI={meia:"🧦",tenis:"👟",urso:"🧸",novelo:"🧶",tigela:"🥣",presente:"🎁",papel:"🧻"};
  const coisa=(tipos,x,y)=>{const tipo=um(Object.keys(tipos)),[w,h]=tipos[tipo];return{tipo,x,y,w,h,a:(Math.random()-.5)*.7,cor:um(CORES)}};
  let coisas=[];
- for(let i=0;i<8+(n/2|0);i++)coisas.push(coisa(GRANDES,40+Math.random()*280,140+Math.random()*290));
- for(const o of gatos){const k=coisa(GRANDES,o.x+(Math.random()-.5)*8,o.y-6);k.a*=.3;coisas.push(k)}
- for(let i=0;i<16+n;i++)coisas.push(coisa(PEQUENAS,25+Math.random()*310,115+Math.random()*330));
- const DUR=Math.round(20+quantos*22-n*.5);
- let resta=DUR,pego=null,fala="",ft=0,muda=14,pata=null,fimEm=0;
+ for(let i=0;i<20+n;i++)coisas.push(coisa(GRANDES,40+Math.random()*280,140+Math.random()*290));
+ // cada gato fica debaixo de duas camadas
+ for(let v=0;v<2;v++)for(const o of gatos){const k=coisa(GRANDES,o.x+(Math.random()-.5)*(v?14:6),o.y-6+(v?(Math.random()-.5)*10:0));k.a*=.3;coisas.push(k)}
+ for(let i=0;i<26+n;i++)coisas.push(coisa(PEQUENAS,25+Math.random()*310,115+Math.random()*330));
+ const DUR=Math.round(10+quantos*11-n*.4);
+ let resta=DUR,pego=null,fala="",ft=0,muda=10,pata=null,fimEm=0;
  const diz=(txt,s=1.8)=>{fala=txt;ft=s};
  const atual=()=>gatos.find(o=>o.alvo&&!o.achado);
  diz("Cadê "+c.nome+"? 😼",3);
@@ -292,7 +293,7 @@ function procura(c,n,fim){
   for(let i=coisas.length-1;i>=0;i--)if(dentro(coisas[i],x,y)){const o=coisas.splice(i,1)[0];coisas.push(o);pego={o,dx:o.x-x,dy:o.y-y};cv.setPointerCapture?.(e.pointerId);return}
   const q=gatos.find(o=>!o.achado&&Math.abs(o.x-x)<30&&y>o.y-40&&y<o.y+38);if(!q)return;
   pata={x,y,t:.3};
-  if(q===atual()){q.achado=true;navigator.vibrate?.([30,40,30]);const p=atual();diz(p?"Peguei! Agora cadê "+p.k.nome+"?":"HAHAHA peguei! 😹",2.2);muda=14;if(!p)fimEm=1.1}
+  if(q===atual()){q.achado=true;navigator.vibrate?.([30,40,30]);const p=atual();diz(p?"Peguei! Agora cadê "+p.k.nome+"?":"HAHAHA peguei! 😹",2.2);muda=10;if(!p)fimEm=1.1}
   else{resta-=5;q.acordou=1.2;navigator.vibrate?.(120);diz("Fssst! Acordou "+q.k.nome+" (-5s)")}};
  cv.onpointermove=e=>{if(!pego)return;const[x,y]=ponto(cv,e);pego.o.x=Math.max(10,Math.min(350,x+pego.dx));pego.o.y=Math.max(95,Math.min(505,y+pego.dy))};
  cv.onpointerup=cv.onpointercancel=()=>pego=null;
@@ -312,12 +313,12 @@ function procura(c,n,fim){
   if(fimEm){fimEm-=dt;if(fimEm<=0){fim(true,vilao.nome+" atormentou "+fila.map(k=>k.nome).join(", ")+" e sobraram "+Math.ceil(resta)+" segundos");return false}}
   else{resta-=dt;muda-=dt;
    // nas fases altas o procurado troca de esconderijo
-   const p=atual();if(p&&n>=10&&muda<=0&&!pego){const k=um(coisas.filter(o=>GRANDES[o.tipo]&&Math.hypot(o.x-p.x,o.y-p.y)>90&&o.y>140&&o.y<430));if(k){p.x=k.x;p.y=k.y+6;coisas.splice(coisas.indexOf(k),1);coisas.push(k);diz("Ouvi "+p.k.nome+" correndo! 👂")}muda=14}}
+   const p=atual();if(p&&n>=4&&muda<=0&&!pego){const k=um(coisas.filter(o=>GRANDES[o.tipo]&&Math.hypot(o.x-p.x,o.y-p.y)>90&&o.y>140&&o.y<430));if(k){p.x=k.x;p.y=k.y+6;coisas.splice(coisas.indexOf(k),1);coisas.push(k);diz("Ouvi "+p.k.nome+" correndo! 👂")}muda=10}}
   g.clearRect(0,0,360,520);g.fillStyle="#c9a574";g.fillRect(0,0,360,520);g.strokeStyle="#a98355";g.lineWidth=2;for(let y=90;y<520;y+=38){g.beginPath();g.moveTo(0,y);g.lineTo(360,y);g.stroke()}
   for(const o of gatos){g.save();g.translate(o.x,o.y);o.acordou-=dt;gatinho(g,o.k,o.acordou>0?t*3:t*.15,.8);if(o.achado){g.font="28px system-ui";g.fillText("💢",24,-34)}g.restore()}
   coisas.forEach(desenha);
   // o rabinho entrega o esconderijo de vez em quando
-  const p=atual();if(p&&n<8&&!fimEm&&t%4<1.2){const[cor]=PELO[(p.k.cor||"").trim().toLowerCase()]||["#f3c48b"],bx=p.x+34,by=p.y+30;g.lineCap="round";for(const[lw,co]of[[13,"#fff"],[9,cor]]){g.lineWidth=lw;g.strokeStyle=co;g.beginPath();g.moveTo(bx,by);g.quadraticCurveTo(bx+24,by+6,bx+20+Math.sin(t*10)*6,by-22);g.stroke()}}
+  const p=atual();if(p&&n<2&&!fimEm&&t%5<1){const[cor]=PELO[(p.k.cor||"").trim().toLowerCase()]||["#f3c48b"],bx=p.x+34,by=p.y+30;g.lineCap="round";for(const[lw,co]of[[13,"#fff"],[9,cor]]){g.lineWidth=lw;g.strokeStyle=co;g.beginPath();g.moveTo(bx,by);g.quadraticCurveTo(bx+24,by+6,bx+20+Math.sin(t*10)*6,by-22);g.stroke()}}
   g.fillStyle="#08130ee8";g.fillRect(0,0,360,88);g.fillRect(0,462,360,58);
   g.textBaseline="middle";const q=atual()||gatos[0];g.save();g.translate(180,50);gatinho(g,q.k,0,.6);g.restore();
   g.font="bold 20px system-ui";g.fillStyle="#ffd166";g.textAlign="left";g.fillText("⏱️ "+Math.max(0,Math.ceil(resta)),12,30);g.textAlign="right";g.fillText(gatos.filter(o=>o.achado).length+"/"+quantos,348,30);
@@ -347,7 +348,7 @@ function render(){
  if(!got.c||!got.e)return;
  const c=cats.find(c=>c.id===sel);
  const barra=document.getElementById("barra");
- barra.replaceChildren(...[["gatos","🐾 Gatos"],["cuidados","💉 Cuidados"],["compras","🛒 Compras"],["jogo","🎮 Brincar"]].map(([k,t])=>el("button",{textContent:t,ariaCurrent:String(aba===k),onclick:()=>{aba=k;sel=null;render();scrollTo(0,0)}})));
+ barra.replaceChildren(...[["gatos","🐾 Gatos"],["cuidados","💉 Cuidados"],["compras","🛒 Compras"],["jogo","🎮 Brincar"]].map(([k,t])=>el("button",{textContent:t,ariaCurrent:String(aba===k),onclick:()=>{aba=k;sel=null;passo=1;render();scrollTo(0,0)}})));
  if(aba!=="jogo")parar();
  document.getElementById("ceu").hidden=!!c;
  if(!c&&aba==="jogo"){telaJogo();return}
@@ -433,9 +434,17 @@ function gatinho(g,c,t,s=1){
  g.fillStyle="#fff";g.beginPath();g.roundRect(-19,-32,34,7,4);g.fill();g.beginPath();g.arc(21,-41,5,0,7);g.fill();
  g.restore()}
 function parar(){cancelAnimationFrame(raf);jogando=false}
-function abas(){return el("div",{className:"row",style:"justify-content:center;flex-wrap:wrap"},...[["petisco","🐟 Caça-petisco"],["corrida","🏎️ Kart"],...Object.entries(EXTRAS).map(([k,j])=>[k,j.nome])].map(([k,t])=>el("button",{className:modo===k?"pri":"",textContent:t,onclick:()=>{modo=k;telaJogo()}})))}
+let passo=1; // 1 = escolher o jogo, 2 = escolher o gato
+const nomesJogos=()=>[["petisco","🐟 Caça-petisco"],["corrida","🏎️ Kart"],...Object.entries(EXTRAS).map(([k,j])=>[k,j.nome])];
+function abas(){return el("button",{textContent:"← Jogos",onclick:()=>{passo=1;telaJogo();scrollTo(0,0)}})}
+function telaMenu(){
+ app.replaceChildren(el("div",{className:"topo"},el("h1",{textContent:"Brincar 🎮"}),el("div",{textContent:"Escolha o jogo e toque em Avançar"})),
+  el("div",{className:"grade"},...nomesJogos().map(([k,t])=>el("button",{className:"card",ariaPressed:String(modo===k),style:"min-height:84px;justify-content:center;font-weight:800"+(modo===k?";background:#35d07f;color:#06120c":""),textContent:t,onclick:()=>{modo=k;telaJogo()}}))),
+  el("div",{className:"row",style:"justify-content:center;margin-top:18px"},el("button",{className:"pri",style:"font-size:20px;padding:14px 40px",textContent:"Avançar ▶",onclick:()=>{passo=2;telaJogo();scrollTo(0,0)}})));
+}
 function telaJogo(){
  if(jogando)return;
+ if(passo===1)return telaMenu();
  if(EXTRAS[modo])return telaExtra();
  const corrida=modo==="corrida",chaveRec=c=>corrida?"corrida_"+c.id:c.id,val=c=>recs[chaveRec(c)]||0;
  const rank=cats.filter(val).sort((a,b)=>val(b)-val(a));
@@ -701,8 +710,8 @@ function telaCompras(){
 }
 function abrirCompra(x){
  const s=el("select",{name:"categoria"},...CATS.map(v=>el("option",{value:v,textContent:v})));s.value=x?.categoria||"Ração";
- modal(x?"Editar compra":"Nova compra",[campo("O que comprou (use sempre o mesmo nome)","item",x?.item,"text",{required:true}),el("label",{},"Categoria",s),campo("Valor total (R$)","valor",x?.valor,"number",{required:true,step:"0.01",min:"0",inputMode:"decimal"}),campo("Quantidade (ex.: 10 kg)","qtd",x?.qtd),campo("Data da compra","data",x?.data||hoje(),"date",{required:true}),campo("Começou a usar em (pode preencher depois)","inicio",x?.inicio,"date"),campo("Quantos dias acha que dura (opcional)","estimativa",x?.estimativa,"number",{min:"1",inputMode:"numeric"}),campo("Acabou em (só quando acabar)","fim",x?.fim,"date")],
-  f=>{const de=f.inicio.value||f.data.value,ate=f.fim.value;if(ate&&(ate<de||ate>hoje()))throw{aviso:"Confira o 'Acabou em': não pode ser antes do começo nem no futuro."};return(x?db.collection("compras").doc(x.id):db.collection("compras").doc()).set({item:f.namedItem("item").value.trim(),inicio:f.inicio.value,categoria:f.categoria.value,valor:Number(f.valor.value),qtd:f.qtd.value.trim(),data:f.data.value,estimativa:Number(f.estimativa.value)||0,fim:f.fim.value})},
+ modal(x?"Editar compra":"Nova compra",[campo("O que comprou (use sempre o mesmo nome)","item",x?.item,"text",{required:true}),el("label",{},"Categoria",s),campo("Valor total (R$)","valor",x?reais(x.valor):"","text",{required:true,inputMode:"numeric",placeholder:"R$ 0,00",oninput:function(){const d=this.value.replace(/\D/g,"");this.value=d?reais(d/100):""}}),campo("Quantidade (ex.: 10 kg)","qtd",x?.qtd),campo("Data da compra","data",x?.data||hoje(),"date",{required:true}),campo("Começou a usar em (pode preencher depois)","inicio",x?.inicio,"date"),campo("Quantos dias acha que dura (opcional)","estimativa",x?.estimativa,"number",{min:"1",inputMode:"numeric"}),campo("Acabou em (só quando acabar)","fim",x?.fim,"date")],
+  f=>{const de=f.inicio.value||f.data.value,ate=f.fim.value;if(ate&&(ate<de||ate>hoje()))throw{aviso:"Confira o 'Acabou em': não pode ser antes do começo nem no futuro."};return(x?db.collection("compras").doc(x.id):db.collection("compras").doc()).set({item:f.namedItem("item").value.trim(),inicio:f.inicio.value,categoria:f.categoria.value,valor:Number(f.valor.value.replace(/\D/g,""))/100,qtd:f.qtd.value.trim(),data:f.data.value,estimativa:Number(f.estimativa.value)||0,fim:f.fim.value})},
   x&&(()=>db.collection("compras").doc(x.id).delete()))}
 const fail=m=>app.replaceChildren(el("p",{textContent:m}));
 (async()=>{
