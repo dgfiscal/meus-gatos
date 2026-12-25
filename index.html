@@ -147,12 +147,14 @@ navigator.storage?.persist?.();
 // Pula-telhado, Memória e Derruba tudo: 20 fases cada
 // ---- efeitos sonoros (feitos na hora, sem arquivos) ----
 let AC=null,mudo=false;try{mudo=localStorage.getItem("somoff")==="1"}catch(e){}
-const ligaSom=()=>{try{AC??=new (window.AudioContext||window.webkitAudioContext)();if(AC.state!=="running")AC.resume()}catch(e){}};
+const ligaSom=()=>{try{AC??=new (window.AudioContext||window.webkitAudioContext)();if(AC.state!=="running")AC.resume();if(navigator.audioSession)navigator.audioSession.type="playback"}catch(e){}};
 ["pointerdown","touchend","click"].forEach(ev=>addEventListener(ev,ligaSom,{capture:true,passive:true}));
 // nota: de f até f2 Hz, começando em "quando" segundos
 function nota(f,dur,tipo="sine",quando=0,f2=f,vol=.25){const t=AC.currentTime+quando,o=AC.createOscillator(),v=AC.createGain();o.type=tipo;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f2,t+dur);v.gain.setValueAtTime(.001,t);v.gain.exponentialRampToValueAtTime(vol,t+.02);v.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(v).connect(AC.destination);o.start(t);o.stop(t+dur+.02)}
 function chiado(dur,freq,vol=.25){const n=Math.ceil(AC.sampleRate*dur),b=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);const s=AC.createBufferSource(),f=AC.createBiquadFilter(),v=AC.createGain();s.buffer=b;f.type="bandpass";f.frequency.value=freq;v.gain.value=vol;s.connect(f).connect(v).connect(AC.destination);s.start()}
 const SONS={
+ bip:()=>nota(660,.22,"square",0,660,.2),
+ vai:()=>nota(1320,.6,"square",0,1320,.22),
  miau:()=>{nota(520,.18,"sawtooth",0,820,.12);nota(820,.35,"sawtooth",.18,430,.12)},
  fssst:()=>chiado(.5,5500,.5),
  arrasta:()=>chiado(.12,900,.35),
@@ -164,6 +166,15 @@ const SONS={
  estrela:()=>[523,659,784,1047,1319].forEach((f,i)=>nota(f,.14,"square",i*.07,f,.1)),
  vitoria:()=>[523,659,784,1047,784,1047].forEach((f,i)=>nota(f,.2,"triangle",i*.13,f,.3)),
  derrota:()=>[392,330,262,196].forEach((f,i)=>nota(f,.28,"triangle",i*.2,f*.94,.3))};
+// kart: ronco do motor e pneu cantando, contínuos
+let MOTOR=null;
+function motor(v,canta){if(mudo||!AC)return motorOff();try{
+ if(!MOTOR){const o=AC.createOscillator(),f=AC.createBiquadFilter(),g=AC.createGain();o.type="sawtooth";f.type="lowpass";f.frequency.value=600;g.gain.value=.09;o.connect(f).connect(g).connect(AC.destination);
+  const n=AC.sampleRate,b=AC.createBuffer(1,n,n),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;const r=AC.createBufferSource(),p=AC.createBiquadFilter(),pg=AC.createGain();r.buffer=b;r.loop=true;p.type="bandpass";p.frequency.value=2300;p.Q.value=9;pg.gain.value=0;r.connect(p).connect(pg).connect(AC.destination);
+  o.start();r.start();MOTOR={o,r,pg}}
+ MOTOR.o.frequency.setTargetAtTime(55+v*.45,AC.currentTime,.08);MOTOR.pg.gain.setTargetAtTime(canta?.6:0,AC.currentTime,.04)}catch(e){}}
+function motorOff(){if(!MOTOR)return;try{MOTOR.o.stop();MOTOR.r.stop()}catch(e){}MOTOR=null}
+addEventListener("visibilitychange",()=>{if(document.hidden)motorOff()});
 function som(n){if(mudo)return;try{ligaSom();SONS[n]?.()}catch(e){}}
 const EXTRAS={
  telhado:{nome:"🏠 Pula-telhado",titulo:"Pula-telhado de Natal 🏠",regra:"Toque para pular (toque de novo no ar para o pulo duplo). Pegue os presentes e não caia nem bata na chaminé.",quem:"Quem vai pular?",rodar:pulaTelhado},
@@ -642,7 +653,7 @@ function gatinho(g,c,t,s=1,soCabeca){
  g.beginPath();g.moveTo(-17,-30);g.bezierCurveTo(-10,-52,10,-58,24,-42);g.quadraticCurveTo(14,-42,13,-30);g.closePath();g.fillStyle=luz(2,-44,22,"#ff6b6b","#d62839","#8c1522");g.fill();
  g.beginPath();g.roundRect(-20,-34,36,8,4);g.fillStyle=BR(-2,-30,18);g.fill();oval(23,-41,5.5,5.5,BR(23,-41,6),0);
  g.restore()}
-function parar(){cancelAnimationFrame(raf);jogando=false}
+function parar(){cancelAnimationFrame(raf);motorOff();jogando=false}
 let passo=1; // 1 = escolher o jogo, 2 = escolher o gato
 const nomesJogos=()=>[["petisco","🐟 Caça-petisco"],["corrida","🏎️ Kart"],...Object.entries(EXTRAS).map(([k,j])=>[k,j.nome])];
 function abas(){const b=el("button",{textContent:mudo?"🔇 Sem som":"🔊 Som ligado",onclick:()=>{mudo=!mudo;try{localStorage.setItem("somoff",mudo?"1":"0")}catch(e){}b.textContent=mudo?"🔇 Sem som":"🔊 Som ligado";som("miau")}});return el("div",{className:"row"},el("button",{textContent:"← Jogos",onclick:()=>{passo=1;telaJogo();scrollTo(0,0)}}),b)}
@@ -916,7 +927,7 @@ function correr(eu){
  const fogos=[0,1,2].map(k=>{const p=pontos(70,i=>{const a=Math.random()*6.283,b=Math.acos(2*Math.random()-1);return[Math.sin(b)*Math.cos(a),Math.cos(b),Math.sin(b)*Math.sin(a)]},FESTA[k],2.2);cena.add(p);return p});
  cv._kart={meu,todos,moedas,itens,estado:()=>({poder,escudo,acertos})};
  let batidaTotal=1;
- let t=-3,ant=0,v=0,px=0,lado=0,turbo=0,batida=0;
+ let t=-3,ant=0,v=0,px=0,lado=0,turbo=0,batida=0,contou=4,canta=false;
  const virar=n=>lado=n;
  const bt=(txt,n,cls)=>el("button",{textContent:txt,className:cls||"",style:"flex:1;padding:22px 4px;font-size:22px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none",onpointerdown:e=>{e.preventDefault();n?virar(n):usar()},onpointerup:()=>n&&virar(0),onpointercancel:()=>n&&virar(0),onpointerleave:()=>n&&virar(0),oncontextmenu:e=>e.preventDefault()});
  onkeydown=e=>{if(e.key==="ArrowLeft")virar(-1);if(e.key==="ArrowRight")virar(1);if(e.key===" ")usar()};onkeyup=()=>virar(0);
@@ -928,12 +939,13 @@ function correr(eu){
  scrollTo(0,0);
  const limpar=()=>{lixo.forEach(m=>{m.geometry.dispose();m.material.dispose()})};
  function quadro(agora){
-  if(!cv.isConnected){limpar();return}
+  if(!cv.isConnected){motorOff();limpar();return}
   const dt=ant?Math.min((agora-ant)/1000,.05):0;ant=agora;t+=dt;turbo-=dt;poder-=dt;batida-=dt;escudo-=dt;tRecado-=dt;
   if(t>0&&!meu.fim){
    const alvo=poder>0?340:batida>0?70:turbo>0?350:Math.abs(px)>1.05?120:242+pegas*2.2;v+=(alvo-v)*Math.min(1,dt*2.2);
    const curva=(Math.sin(meu.d/520)+Math.sin(meu.d/233)*.4)*F.curva*Math.min(1,meu.d/400);
    px=Math.max(-1.4,Math.min(1.4,px+(lado*1.7-curva*.45*(v/250))*dt));
+   canta=batida>0||(v>120&&lado!==0&&(Math.abs(curva)>.2||Math.abs(px)>1.05));
    const antes=meu.d;meu.d+=v*dt;meu.x=px;pulo-=dt;
    for(const o of moedas)if(!o.usado&&antes<o.d&&meu.d>=o.d&&Math.abs(o.x-px)<.34){o.usado=true;o.m.visible=false;pegas=Math.min(10,pegas+1)}
    for(const o of tapetes)if(!o.usado&&antes<o.d&&meu.d>=o.d&&Math.abs(o.x-px)<.38){o.usado=true;turbo=Math.max(turbo,o.rampa?1:1.4);som("pulo");if(o.rampa)pulo=1;avisar(o.rampa?"🛷 Salto!":"⏩ Acelera!")}
@@ -941,6 +953,8 @@ function correr(eu){
    if(lado!==0&&lado*curva>.25)derrapa+=dt;else{if(derrapa>.8){turbo=Math.max(turbo,.9);avisar("✨ Derrapagem!")}derrapa=0}
    for(const o of itens)if(!o.usado&&(pulo<=0||o.tipo==="caixa"||o.tipo==="estrelona")&&antes<o.d&&meu.d>=o.d&&Math.abs(o.x-px)<.34){o.usado=true;if(o.tipo==="estrelona"){som("estrela");poder=7;batida=0;avisar("⭐ Estrela do poder!")}else if(o.tipo==="caixa"){if(!item){item=["neve","neve","turbo","novelo","escudo"][Math.floor(Math.random()*5)];avisar({neve:"❄️ Bola de neve!",turbo:"🚀 Turbo!",novelo:"🧶 Novelo!",escudo:"🛡️ Escudo!"}[item])}}else if(escudo<=0&&poder<=0){if(o.tipo==="ranzinza"){pegas=0;avisar("😾 Roubou suas moedas!")}batida=batidaTotal=.7;turbo=0;v=70;navigator.vibrate?.(90)}}
    if(meu.d>=FIM)meu.fim=t}
+  const conta=t<0?Math.ceil(-t):0;if(conta<contou){contou=conta;som(conta?"bip":"vai")}
+  motor(v,canta&&!meu.fim);
   for(const o of todos){
    if(t>0&&o!==meu&&!o.fim){o.tonto-=dt;const perto=o.d-meu.d>550?.93:o.d-meu.d<-400?1.18:1;o.d+=(o.vb+Math.sin(t*1.3+o.f)*28)*perto*(o.tonto>0?.25:1)*dt;o.x+=(Math.sin(t*.7+o.f)*.7-o.x)*dt;if(o.d>=FIM){o.d=FIM;o.fim=t}}
    const u=o.m.userData;o.m.position.set(X(o.d)+o.x*7,Y(o.d)+Math.abs(Math.sin(t*18+o.f))*.06+(o===meu&&pulo>0?Math.sin((1-pulo)*Math.PI)*4:0),-o.d*.1);
@@ -979,7 +993,7 @@ function correr(eu){
   const pos=1+todos.filter(o=>o!==meu&&(o.fim||o.d>meu.d)).length;
   hPos.textContent=pos+"º/"+todos.length+"  🪙"+pegas;hTur.textContent="💥 "+acertos;hBar.style.width=Math.min(100,meu.d/FIM*100)+"%";
   hMeio.textContent=t<0?Math.ceil(-t):t<1?"VAI!":tRecado>0?recado:batida>0?"💫":"";hMeio.style.fontSize=tRecado>0&&t>=1?"28px":"80px";
-  if(meu.fim){limpar();chegada()}else raf=requestAnimationFrame(quadro)}
+  if(meu.fim){motorOff();limpar();chegada()}else raf=requestAnimationFrame(quadro)}
  function chegada(){
   jogando=false;
   const ordem=[...todos].sort((a,b)=>(a.fim||1e9)-(b.fim||1e9)||b.d-a.d),lugar=ordem.indexOf(meu)+1,aviso=el("p",{className:"mut"});som(lugar===1?"vitoria":"derrota");
