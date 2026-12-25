@@ -192,7 +192,8 @@ const EXTRAS={
  procura:{nome:"😼 Ajude o Tinhoso",titulo:"Ajude o Tinhoso 😼",regra:"Arraste a bagunça, ache o gato escondido e toque nele. Acordar o gato errado custa 5 segundos.",quem:"Quem ele vai atormentar?",rodar:procura},
  presente:{nome:"🎁 Gato no Presente",titulo:"Gato no Presente 🎁",regra:"Toque nos gatos que pulam das caixas. No pepino, nunca!",semGato:true,rodar:jogoPresente},
  maestro:{nome:"🎵 Miado Maestro",titulo:"Miado Maestro 🎵",regra:"Escute os miados e repita na mesma ordem.",semGato:true,rodar:jogoMaestro},
- arvore:{nome:"🎄 Árvore do Caos",titulo:"Árvore do Caos 🎄",regra:"Empilhe presentes e gatos sem derrubar. O Tinhoso vai sabotar.",semGato:true,rodar:jogoTorre}};
+ arvore:{nome:"🎄 Árvore do Caos",titulo:"Árvore do Caos 🎄",regra:"Empilhe presentes e gatos sem derrubar. O Tinhoso vai sabotar.",semGato:true,rodar:jogoTorre},
+ monta:{nome:"🧱 Monta-Gatos",titulo:"Monta-Gatos 🧱",regra:"Encaixe as peças de carinhas e complete linhas. Toque na tela para girar.",semGato:true,rodar:jogoMonta}};
 let nivelSel={},gatoSel=null;
 const liberada=m=>Math.min(19,recs["nivel_"+m]||0);
 const alvos=m=>m==="procura"?cats.filter(k=>k.id!=="tinhoso"):cats;
@@ -570,6 +571,49 @@ function jogoTorre(c,n,fim){
   g.textAlign="center";g.textBaseline="middle";g.font="bold 20px system-ui";g.fillStyle="#ffd166";if(ft>0)g.fillText(fala,200,500,270);
   placar(g,"❤️".repeat(Math.max(0,vidas)),"🎄 "+(pilha.length-1)+"/"+meta);
   if(fimEm){fimEm-=dt;if(fimEm<=0){fim(venceu,venceu?"Empilhou "+meta+" sem o Tinhoso derrubar":"A árvore parou em "+(pilha.length-1)+" de "+meta);return false}}
+ });
+}
+
+// ---- Monta-Gatos: peças que caem, cada quadradinho com a cara de um gato ----
+function jogoMonta(c,n,fim){
+ const cv=tela(),g=cv.getContext("2d"),L=12,C=8,T=38,X=28,Y=56,meta=3+Math.floor(n/2),passo=Math.max(.2,.85-n*.033);
+ cv.style.maxHeight="54vh";
+ const FUNDOS=["#1479c9","#e0621c","#7447c9","#cf2457","#1f9a55","#d89a00","#0f8f8f"];
+ const PECAS=[[[0,0],[1,0],[2,0],[3,0]],[[0,0],[1,0],[0,1],[1,1]],[[0,0],[1,0],[2,0],[1,1]],[[0,0],[0,1],[0,2],[1,2]],[[1,0],[1,1],[1,2],[0,2]],[[1,0],[2,0],[0,1],[1,1]],[[0,0],[1,0],[1,1],[2,1]]];
+ const caras=cats.map(k=>{const v=el("canvas",{width:96,height:96}),h=v.getContext("2d");h.translate(48,73);gatinho(h,k,0,1.25,true);return v});
+ const G=Array.from({length:L},()=>Array(C).fill(null));
+ const sortear=()=>{const i=Math.random()*PECAS.length|0;return{cor:FUNDOS[i],cel:PECAS[i].map(([x,y])=>({x,y,cara:Math.random()*caras.length|0}))}};
+ let p,prox=sortear(),px,py,tempo=0,linhas=0,acabou=0,espera=0,brilho=[];
+ const cabe=(cel,x,y)=>cel.every(q=>{const i=x+q.x,j=y+q.y;return i>=0&&i<C&&j<L&&(j<0||!G[j][i])});
+ const nasce=()=>{p=prox;prox=sortear();px=2;py=0;tempo=0;if(!cabe(p.cel,px,py)){acabou=-1;espera=.8}};
+ const fixa=()=>{for(const q of p.cel)G[py+q.y][px+q.x]={cara:q.cara,cor:p.cor};
+  const cheias=G.map((l,i)=>l.every(Boolean)?i:-1).filter(i=>i>=0);
+  for(const i of cheias){G.splice(i,1);G.unshift(Array(C).fill(null));brilho.push({i,t:.35})}
+  if(cheias.length){linhas+=cheias.length;som("combo",cheias.length)}else som("pata");
+  if(linhas>=meta){acabou=1;espera=.8}else nasce()};
+ const mover=dx=>{if(!acabou&&cabe(p.cel,px+dx,py)){px+=dx;som("toque")}};
+ const girar=()=>{if(acabou)return;const alto=Math.max(...p.cel.map(q=>q.y)),r=p.cel.map(q=>({...q,x:alto-q.y,y:q.x}));
+  for(const d of[0,-1,1,-2,2])if(cabe(r,px+d,py)){p.cel=r;px+=d;som("troca");return}};
+ const desce=()=>{if(cabe(p.cel,px,py+1))py++;else fixa()};
+ const soltar=()=>{if(acabou)return;while(cabe(p.cel,px,py+1))py++;fixa()};
+ const bt=(t,f)=>el("button",{textContent:t,className:"pri",style:"flex:1;padding:16px 4px;font-size:24px;touch-action:none;user-select:none;-webkit-user-select:none",onpointerdown:e=>{e.preventDefault();f()}});
+ cv.onpointerdown=girar;
+ onkeydown=e=>{const f={ArrowLeft:()=>mover(-1),ArrowRight:()=>mover(1),ArrowUp:girar,ArrowDown:()=>!acabou&&desce(),[" "]:soltar}[e.key];if(f){e.preventDefault();f()}};
+ cabeca("Fase "+(n+1)+": complete "+meta+" linhas.",el("div",{},cv,el("div",{className:"row",style:"margin-top:8px"},bt("◀",()=>mover(-1)),bt("⟳",girar),bt("▶",()=>mover(1)),bt("⬇",soltar))));
+ nasce();
+ cv._jogo={G,linhas:()=>linhas,soltar,mover,girar};
+ function bloco(b,x,y,t){g.fillStyle=b.cor;g.beginPath();g.roundRect(x+1,y+1,t-2,t-2,t*.25);g.fill();g.drawImage(caras[b.cara],x+2,y+2,t-4,t-4)}
+ laco((dt,t)=>{
+  if(acabou){espera-=dt;if(espera<=0){fim(acabou>0,acabou>0?"Completou "+linhas+" linhas de gatinhos":"A pilha chegou no teto com "+linhas+" de "+meta+" linhas");return false}}
+  else{tempo+=dt;if(tempo>=passo){tempo=0;desce()}}
+  g.clearRect(0,0,360,520);
+  g.fillStyle="#06150e";g.fillRect(X,Y,C*T,L*T);g.strokeStyle="#ffffff14";g.lineWidth=1;for(let r=0;r<L;r++)for(let k=0;k<C;k++)g.strokeRect(X+k*T,Y+r*T,T,T);
+  G.forEach((l,r)=>l.forEach((b,k)=>b&&bloco(b,X+k*T,Y+r*T,T)));
+  if(!acabou){let s=py;while(cabe(p.cel,px,s+1))s++;g.strokeStyle="#ffffff55";g.lineWidth=2;for(const q of p.cel)g.strokeRect(X+(px+q.x)*T+3,Y+(s+q.y)*T+3,T-6,T-6);
+   for(const q of p.cel)bloco({cara:q.cara,cor:p.cor},X+(px+q.x)*T,Y+(py+q.y)*T,T)}
+  brilho=brilho.filter(b=>{b.t-=dt;g.fillStyle="rgba(255,209,102,"+Math.max(0,b.t*2.5)+")";g.fillRect(X,Y+b.i*T,C*T,T);return b.t>0});
+  g.textBaseline="middle";g.font="bold 20px system-ui";g.fillStyle="#ffd166";g.textAlign="left";g.fillText("🧱 "+linhas+"/"+meta,X,28);
+  g.textAlign="right";g.fillText("Próxima",X+C*T-70,28);for(const q of prox.cel)bloco({cara:q.cara,cor:prox.cor},X+C*T-62+q.x*15,8+q.y*15,15);
  });
 }
 
