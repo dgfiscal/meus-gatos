@@ -196,7 +196,7 @@ const EXTRAS={
  maestro:{nome:"🎵 Miado Maestro",titulo:"Miado Maestro 🎵",regra:"Escute os miados e repita na mesma ordem.",semGato:true,rodar:jogoMaestro},
  arvore:{nome:"🎄 Árvore do Caos",titulo:"Árvore do Caos 🎄",regra:"Empilhe presentes e gatos sem derrubar. O Tinhoso vai sabotar.",semGato:true,rodar:jogoTorre},
  monta:{nome:"🧱 Monta-Gatos",titulo:"Monta-Gatos 🧱",regra:"Encaixe as peças de carinhas e complete linhas. Toque na tela para girar.",semGato:true,rodar:jogoMonta},
- ratos:{nome:"🐀 Caça-Ratos",titulo:"Bonde Caça-Ratos 🐀",regra:"Corra pelos telhados pegando ratos. Cada 3 chamam mais um gato para o bonde. O ranking mostra qual gato pega mais.",quem:"Quem vai liderar o bonde?",rodar:jogoRatos}};
+ ratos:{nome:"🐀 Caça-Ratos",titulo:"Bonde Caça-Ratos 🐀",regra:"Corra pelos telhados pegando ratos. Os 6 começam juntos e quem cai não volta. No fim sai o pódio de quem pegou mais.",quem:"Quem vai liderar o bonde?",rodar:jogoRatos}};
 let nivelSel={},gatoSel=null;
 const liberada=m=>Math.min(19,recs["nivel_"+m]||0);
 const alvos=m=>m==="procura"?cats.filter(k=>k.id!=="tinhoso"):cats;
@@ -697,46 +697,46 @@ function montaNivel(n,fim,nivel){
 // ---- Bonde Caça-Ratos: a turma corre atrás do líder; cada 3 ratos chama mais um gato ----
 function jogoRatos(c,n,fim){
  const cv=tela(),g=cv.getContext("2d"),X=190,PASSO=28,meta=15+n,cena=cenarioNatal(),outros=cats.filter(k=>k.id!==c.id);
- const gatoDo=i=>i===0?c:outros[(i-1)%outros.length];
+ // os 6 começam juntos; quem cai sai e não volta, e o próximo assume a frente
+ const turma=[c,...outros],pegou=turma.map(k=>({k,q:0}));
  const telhados=[{x:0,w:420,y:380,ch:null,ratos:[]}];
- let vel=140+n*6,dist=0,y=380,vy=0,saltos=0,bando=3,ratos=0,inv=0,liberou=false,rastro=[],textos=[];
- const novo=()=>{const a=telhados[telhados.length-1],vao=Math.min(46+n*4,vel*.42)*(.7+Math.random()*.3),w=240+Math.random()*100-n*3,y=Math.max(320,Math.min(425,a.y+(Math.random()*2-1)*(12+n*1.4))),x=a.x+a.w+vao;
-  const ch=telhados.length>2&&Math.random()<.16+n*.022?x+w*.66:null,lista=[];
+ let vel=140+n*6,dist=0,y=380,vy=0,saltos=0,bando=turma.length,ratos=0,inv=0,liberou=false,rastro=[],textos=[];
+ const novo=()=>{const a=telhados[telhados.length-1],vao=Math.min(46+n*4+dist/350,vel*.42)*(.75+Math.random()*.25),w=Math.max(170,240+Math.random()*100-n*3-dist/220),y=Math.max(320,Math.min(425,a.y+(Math.random()*2-1)*(12+n*1.4))),x=a.x+a.w+vao;
+  const ch=telhados.length>2&&Math.random()<Math.min(.7,.2+n*.022+dist/40000)?x+w*.66:null,lista=[];
   const q=1+(Math.random()*3|0);for(let i=0;i<q;i++)lista.push({x:x+40+i*46,alto:Math.random()<.25?70:0,pego:false});
   telhados.push({x,w,y,ch,ratos:lista})};
  while(telhados.length<5)novo();
- const perde=texto=>{bando--;inv=1.3;som("ai");navigator.vibrate?.(90);textos.push({s:texto,t:.9})};
+ const perde=texto=>{const saiu=turma.shift();bando--;texto=saiu.nome+" "+texto;inv=1.3;som("ai");navigator.vibrate?.(90);textos.push({s:texto,t:.9})};
  cv.onpointerdown=()=>{if(saltos<2){vy=-520;saltos++;som("pulo")}};
  onkeydown=e=>{if(e.key===" "||e.key==="ArrowUp"){e.preventDefault();cv.onpointerdown()}};
- cabeca("Fase "+(n+1)+": pegue ratos! Cada 3 chamam mais um gato. Toque para pular. Com "+meta+" ratos, libera a próxima fase.",cv);
+ cabeca("Fase "+(n+1)+": os 6 gatos no bonde. Quem cai não volta! Toque para pular. Com "+meta+" ratos, libera a próxima fase.",cv);
  cv._jogo={ratos:()=>ratos,bando:()=>bando};
  laco((dt,t)=>{
-  vel=Math.min(290,140+n*6+ratos*1.5);
+  vel=Math.min(340,150+n*6+dist/90);
   while(telhados[telhados.length-1].x-dist<800)novo();
   dist+=vel*dt;inv-=dt;const pe=dist+X,antes=y;vy+=1400*dt;y+=vy*dt;
   const chao=telhados.find(o=>pe>o.x-10&&pe<o.x+o.w+10);
   if(chao&&vy>=0&&antes<=chao.y+6&&y>=chao.y){y=chao.y;vy=0;saltos=0}
-  if(chao?.ch&&inv<=0&&Math.abs(pe-chao.ch)<20&&y>chao.y-36)perde("Bateu na chaminé!");
-  if(y>600){perde("Caiu um!");const p=telhados.find(o=>o.x+o.w>pe+60);dist=p.x+20-X;y=p.y-90;vy=0;saltos=1;rastro=[]}
+  if(chao?.ch&&inv<=0&&Math.abs(pe-chao.ch)<20&&y>chao.y-36)perde("bateu na chaminé! 💫");
+  if(y>600){perde("caiu! 🙀");const p=telhados.find(o=>o.x+o.w>pe+60);dist=p.x+20-X;y=p.y-90;vy=0;saltos=1;rastro=[]}
   // o caminho do líder, que a turma repete
   rastro.push({d:dist,y});while(rastro.length&&rastro[0].d<dist-PASSO*7)rastro.shift();
-  for(const o of telhados)for(const r of o.ratos){r.x+=18*dt;if(!r.pego&&Math.abs(pe-r.x)<28&&Math.abs(y-(o.y-r.alto))<34){r.pego=true;ratos++;som("moeda");
-    if(ratos%3===0){bando++;som("miau");textos.push({s:"+1 gato no bonde! 😻",t:1})}}}
+  for(const o of telhados)for(const r of o.ratos){r.x+=18*dt;if(!r.pego&&Math.abs(pe-r.x)<28&&Math.abs(y-(o.y-r.alto))<34){r.pego=true;ratos++;som("moeda");if(turma[0])pegou.find(p=>p.k===turma[0]).q++}}
   cena.fundo(g,dist,t);g.textAlign="center";g.textBaseline="middle";
   telhados.forEach((o,i)=>{const x=o.x-dist;if(x>380||x+o.w<-20)return;casaTelhado(g,o,x,i,t);
    if(o.ch){const h=o.ch-dist;g.fillStyle="#b0413e";g.fillRect(h-14,o.y-34,28,30);g.fillStyle="#f4f8ff";g.beginPath();g.roundRect(h-18,o.y-41,36,10,5);g.fill()}
    for(const r of o.ratos)if(!r.pego){g.save();g.translate(r.x-dist,o.y-r.alto-18+Math.sin(t*14+r.x)*2);g.font="26px system-ui";g.fillStyle="#fff";g.fillText("🐀",0,0);g.restore()}});
-  const cabem=Math.min(bando,6);
+  const cabem=turma.length;
   for(let i=cabem-1;i>=0;i--){const d=dist-i*PASSO;let py=y;if(i){let p=rastro.find(p=>p.d>=d);py=p?p.y:y}
    if(i===0&&inv>0&&Math.floor(t*10)%2)continue;
-   g.save();g.translate(X-i*PASSO,py-20);gatinho(g,gatoDo(i),t+i*.3,.68);g.restore()}
+   g.save();g.translate(X-i*PASSO,py-20);gatinho(g,turma[i],t+i*.3,.68);g.restore()}
   cena.neve(g,dt,t);
   textos=textos.filter(a=>{a.t-=dt;g.font="bold 24px system-ui";g.textAlign="center";g.fillStyle="#fff";g.fillText(a.s,180,120+a.t*20);return a.t>0});
   placar(g,"🐱 "+Math.max(0,bando),"🐀 "+ratos+(ratos<meta?"/"+meta:" ⭐"));
   if(!liberou&&ratos>=meta){liberou=true;som("vitoria")}
-  if(bando<=0){const id="ratos_"+c.id,antigo=recs[id]||0;if(ratos>antigo){recs[id]=ratos;db.collection("recordes").doc(id).set({pts:ratos}).catch(()=>{})}
-   const podio=cats.filter(k=>recs["ratos_"+k.id]).sort((a,b)=>recs["ratos_"+b.id]-recs["ratos_"+a.id]).slice(0,3).map((k,i)=>["🥇","🥈","🥉"][i]+" "+k.nome+" "+recs["ratos_"+k.id]).join("  ");
-   fim(ratos>=meta,c.nome+" pegou "+ratos+" ratos. "+(podio||"Ninguém no pódio ainda."));return false}
+  if(bando<=0){const antigo=recs.ratos_rec||0,melhor=ratos>antigo;if(melhor){recs.ratos_rec=ratos;db.collection("recordes").doc("ratos_rec").set({pts:ratos}).catch(()=>{})}
+   const podio=[...pegou].sort((a,b)=>b.q-a.q).filter(p=>p.q).slice(0,3).map((p,i)=>["🥇","🥈","🥉"][i]+" "+p.k.nome+" "+p.q).join("  ");
+   fim(ratos>=meta,ratos+" ratos"+(melhor?", recorde novo! 🏆 ":" (recorde: "+antigo+") ")+(podio||""));return false}
  });
 }
 
