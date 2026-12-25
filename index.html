@@ -299,7 +299,7 @@ function procura(c,n,fim){
  // duas camadas em cada lugar, com ou sem gato
  for(let v=0;v<2;v++)for(const o of lugares.map(([x,y])=>({x,y}))){const k=coisa(GRANDES,o.x+(Math.random()-.5)*(v?14:6),o.y-6+(v?(Math.random()-.5)*10:0));k.a*=.3;coisas.push(k)}
  for(let i=0;i<26+n;i++)coisas.push(coisa(PEQUENAS,25+Math.random()*310,115+Math.random()*330));
- const DUR=60-n;
+ const DUR=60;
  let resta=DUR,pego=null,fala="",ft=0,muda=10,pata=null,fimEm=0;
  const diz=(txt,s=1.8)=>{fala=txt;ft=s};
  const atual=()=>gatos.find(o=>o.alvo&&!o.achado);
