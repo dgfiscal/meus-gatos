@@ -153,16 +153,19 @@ const fotos={upload:arquivo=>new Promise((ok,erro)=>{const i=new Image(),u=URL.c
  i.onload=()=>{const k=Math.min(1,800/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);
   c.getContext("2d").drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);ok({id:c.toDataURL("image/jpeg",.82)})};
  i.onerror=erro;i.src=u})};
+// além dos cadastros, a cópia leva o progresso dos jogos e as escolhas
+const EXTRA=/^(somoff$|veiculo$|perfil$|andando_|fantasma|fig_|festa_|sel\d|etapa_|trofeu_)/;
 function copiaSeguranca(){
  const b=document.createElement("button"),r=document.createElement("button"),d=document.createElement("div");
  d.className="row";d.style.cssText="justify-content:center;margin-top:18px;flex-wrap:wrap";
  b.textContent="💾 Salvar cópia";r.textContent="📂 Restaurar cópia";d.append(b,r);
- b.onclick=async()=>{const f=new File([JSON.stringify(BASE)],"meus-gatos-copia.json",{type:"application/json"});
+ b.onclick=async()=>{const f=new File([JSON.stringify({...BASE,_extras:Object.fromEntries(Object.keys(localStorage).filter(k=>EXTRA.test(k)).map(k=>[k,localStorage.getItem(k)]))})],"meus-gatos-copia.json",{type:"application/json"});
   if(navigator.canShare?.({files:[f]}))return navigator.share({files:[f]}).catch(()=>{});
   const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;a.click()};
  r.onclick=()=>{const i=document.createElement("input");i.type="file";i.accept=".json,application/json";
   i.onchange=async()=>{try{const n=JSON.parse(await i.files[0].text());if(!n.gatos)throw 0;
-   if(!confirm("Trocar os dados atuais pelos da cópia?"))return;localStorage.setItem(CHAVE,JSON.stringify(n));location.reload()}catch(e){alert("Não consegui ler essa cópia.")}};i.click()};
+   if(!confirm("Trocar os dados atuais pelos da cópia?"))return;const{_extras={},...dados}=n;localStorage.setItem(CHAVE,JSON.stringify(dados));
+   for(const[k,v]of Object.entries(_extras))if(EXTRA.test(k))localStorage.setItem(k,v);location.reload()}catch(e){alert("Não consegui ler essa cópia.")}};i.click()};
  return d}
 navigator.storage?.persist?.();
 </script>
