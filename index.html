@@ -1046,11 +1046,21 @@ function motorista(c){const id=(c.nome||"").trim().toLowerCase(),costas=PILOTO[i
 const IMG_MOTO=Object.fromEntries(Object.entries(MOTOART).map(([n,src])=>{const i=new Image();i.src=src;return[n,i]}));
 // capa ao vento: só a região da capa de cada vista ondula [centro x, centro y, raio x, raio y], de baixo para cima
 const CAPA_T={value:0},CAPAS={dir:[.28,.68,.34,.19],diagd:[.33,.70,.38,.19],tras:[.5,.72,.55,.18],diage:[.70,.72,.36,.19],esq:[.69,.65,.34,.20]};
-function esvoacar(m,c){if(!c)return;m.onBeforeCompile=s=>{s.uniforms.capaT=CAPA_T;s.uniforms.capa={value:new THREE.Vector4(...c)};
- s.fragmentShader="uniform float capaT;uniform vec4 capa;\n"+s.fragmentShader.replace("#include <map_fragment>",
- "vec2 p=vUv;float w=1.-smoothstep(.45,1.,length((p-capa.xy)/capa.zw));float fase=capaT*11.-abs(p.x-.5)*17.;p.y+=w*.032*sin(fase);p.x+=w*.012*cos(fase);vec4 texelColor=texture2D(map,p);diffuseColor*=mapTexelToLinear(texelColor);")}}
+// rodas [centro x, centro y, raio x, raio y] de baixo para cima; giro: 1 lado direito, -1 lado esquerdo, 2 pneu de trás, -2 pneu da frente
+const RODAS={dir:[[.21,.18,.15,.17],[.89,.20,.11,.17],1],diagd:[[.38,.16,.16,.15],[.87,.20,.11,.14],1],diage:[[.66,.16,.14,.15],[.11,.20,.11,.15],-1],esq:[[.14,.18,.13,.17],[.80,.16,.11,.15],-1],
+ tras:[[.48,.13,.14,.13],[0,0,0,0],2],frente:[[.57,.18,.13,.18],[0,0,0,0],-2]};
+const GIRO=`uniform vec4 r0,r1;uniform float giro;
+vec3 girar(vec3 cor,vec2 p,vec4 r){if(r.z<=0.)return cor;vec2 d=(p-r.xy)/r.zw;float e=length(d),a=atan(d.y,d.x);
+ if(abs(giro)>1.5){float m=(1.-smoothstep(.75,1.,abs(d.x)))*(1.-smoothstep(.75,1.,abs(d.y)));return cor*(1.+.55*m*sin(p.y*95.-sign(giro)*capaT*20.));}
+ float aro=smoothstep(.45,.58,e)*(1.-smoothstep(1.05,1.18,e)),ouro=smoothstep(.45,.75,cor.r)*smoothstep(.22,.5,cor.g)*(1.-smoothstep(.4,.7,cor.b));
+ cor*=mix(1.,.25+1.35*smoothstep(-.3,.7,sin(3.*a+giro*capaT*15.)),aro*ouro);
+ return cor*(1.+.55*(1.-smoothstep(.5,.68,e))*sin(4.*a+giro*capaT*17.));}
+`;
+function esvoacar(m,c,rod){c=c||[0,0,.001,.001];m.onBeforeCompile=s=>{s.uniforms.capaT=CAPA_T;s.uniforms.capa={value:new THREE.Vector4(...c)};s.uniforms.r0={value:new THREE.Vector4(...rod[0])};s.uniforms.r1={value:new THREE.Vector4(...rod[1])};s.uniforms.giro={value:rod[2]};
+ s.fragmentShader="uniform float capaT;uniform vec4 capa;\n"+GIRO+s.fragmentShader.replace("#include <map_fragment>",
+ "vec2 p=vUv;float w=1.-smoothstep(.45,1.,length((p-capa.xy)/capa.zw));float fase=capaT*11.-abs(p.x-.5)*17.;p.y+=w*.032*sin(fase);p.x+=w*.012*cos(fase);vec4 texelColor=texture2D(map,p);texelColor.rgb=girar(girar(texelColor.rgb,vUv,r0),vUv,r1);diffuseColor*=mapTexelToLinear(texelColor);")}}
 function moto(o){const k=new THREE.Group(),fogo=[],g=new THREE.Group();
- const vista=(n,alt)=>{const im=IMG_MOTO[n],m=MAT["moto"+n]||(MAT["moto"+n]=(()=>{const t=new THREE.Texture(im);t.minFilter=THREE.LinearFilter;t.needsUpdate=true;R3?.initTexture?.(t);const s=new THREE.SpriteMaterial({map:t,alphaTest:.05});esvoacar(s,CAPAS[n]);return s})());return{m,w:alt*(im.width||1)/(im.height||1),alt}};
+ const vista=(n,alt)=>{const im=IMG_MOTO[n],m=MAT["moto"+n]||(MAT["moto"+n]=(()=>{const t=new THREE.Texture(im);t.minFilter=THREE.LinearFilter;t.needsUpdate=true;R3?.initTexture?.(t);const s=new THREE.SpriteMaterial({map:t,alphaTest:.05});esvoacar(s,CAPAS[n],RODAS[n]);return s})());return{m,w:alt*(im.width||1)/(im.height||1),alt}};
  const tras=vista("tras",5),fr=vista("frente",5.4),lados=[vista("dir",4.6),vista("esq",4.6)],diag=[vista("diagd",5),vista("diage",5)];
  const q=new THREE.Sprite(tras.m);q.center.set(.5,0);let atual=tras;
  const mostrar=v=>{atual=v;q.material=v.m;q.scale.set(v.w,v.alt,1)};mostrar(tras);g.add(q);
