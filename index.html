@@ -1165,9 +1165,9 @@ function figurinha(n){const c=figGato(n),cv=el("canvas",{width:200,height:260,st
  const q=g.createLinearGradient(0,0,0,260);(c?F.ceu:["#222","#333","#444"]).forEach((k,i)=>q.addColorStop(i/2,k));g.fillStyle=q;g.fillRect(0,0,200,260);g.textAlign="center";g.textBaseline="middle";
  if(c){g.fillStyle=F.neve[0];g.fillRect(0,190,200,70);g.font="56px system-ui";g.fillText(COPAS[n].split(" ").pop(),158,46);g.save();g.translate(100,160);gatinho(g,c,0,2.3,true);g.restore()}else{g.fillStyle="#888";g.font="bold 90px system-ui";g.fillText("?",100,120)}
  g.fillStyle="#000a";g.fillRect(0,214,200,46);g.fillStyle="#ffd166";g.font="bold 19px system-ui";g.fillText("Copa "+COPAS[n],100,229,190);g.fillStyle="#fff";g.font="15px system-ui";g.fillText(c?c.nome:"ainda trancada",100,249,190);return cv}
-function telaAlbum(){const tem=COPAS.filter((_,i)=>!SUMIDAS.includes(i)&&figGato(i)).length;
- app.replaceChildren(el("button",{textContent:"← Jogos",onclick:()=>{passo=1;telaJogo();scrollTo(0,0)}}),el("div",{className:"topo"},el("h1",{textContent:"Álbum 📒"}),el("div",{textContent:tem+" de "+(COPAS.length-SUMIDAS.length)+" figurinhas. Termine uma copa entre os 3 para ganhar a dela."})),
-  el("div",{style:"display:grid;grid-template-columns:repeat(3,1fr);gap:8px"},...COPAS.map((_,i)=>i).filter(i=>!SUMIDAS.includes(i)).map(i=>figurinha(i))));scrollTo(0,0)}
+function telaAlbum(){const tem=COPAS.filter((_,i)=>figGato(i)).length;
+ app.replaceChildren(el("button",{textContent:"← Jogos",onclick:()=>{passo=1;telaJogo();scrollTo(0,0)}}),el("div",{className:"topo"},el("h1",{textContent:"Álbum 📒"}),el("div",{textContent:tem+" de "+COPAS.length+" figurinhas. Termine uma etapa entre os 3 para ganhar a dela."})),
+  el("div",{style:"display:grid;grid-template-columns:repeat(3,1fr);gap:8px"},...COPAS.map((_,i)=>i).map(i=>figurinha(i))));scrollTo(0,0)}
 function telaJogo(){
  if(jogando)return;
  if(passo===1)return telaMenu();
@@ -1177,14 +1177,14 @@ function telaJogo(){
  app.replaceChildren(...[el("div",{className:"topo"},el("h1",{textContent:corrida?"Kart de Natal 🏎️":"Caça-petisco 🎮"}),el("div",{textContent:corrida?"Kart da tropa: pegue itens, acerte os rivais e desvie":"🐟 vale 1 · 🦐 vale 2 · 🐭 vale 3 · 🥒 tira uma vida"})),
   abas(),
   corrida&&el("h2",{textContent:"Escolha o tema"}),
-  corrida&&el("div",{style:"display:grid;grid-template-columns:1fr 1fr;gap:8px"},...GRUPOS.map(([nome,l])=>el("button",{className:l.includes(copa.n)?"pri":"",textContent:nome,onclick:()=>{if(!l.includes(copa.n)){copa.n=l[0];pistaSel=null}telaJogo()}}))),
-  corrida&&el("h2",{textContent:"Escolha a copa"}),
-  corrida&&el("div",{className:"row",style:"justify-content:center;flex-wrap:wrap"},...GRUPOS.find(g=>g[1].includes(copa.n))[1].map(i=>el("button",{className:copa.n===i?"pri":"",textContent:COPAS[i],onclick:()=>{copa.n=i;pistaSel=null;telaJogo()}}))),
+  corrida&&el("div",{style:"display:grid;grid-template-columns:1fr 1fr;gap:8px"},...GRUPOS.map(([nome,l],g)=>el("button",{className:l.includes(copa.n)?"pri":"",textContent:nome+(le("trofeu_"+g)?" 🏆":""),onclick:()=>{if(!l.includes(copa.n)){copa.n=l[0];pistaSel=null}telaJogo()}}))),
   corrida&&el("h2",{textContent:"Escolha a pista"}),
-   corrida&&el("div",{style:"display:grid;grid-template-columns:1fr 1fr;gap:8px"},...PROVAS(copa.n).map(x=>FASES[x]).map((f,i)=>el("button",{className:provaEscolhida()===i?"pri":"",disabled:i>=abertas(copa.n),textContent:(i>=abertas(copa.n)?"🔒 ":(i+1)+". ")+f.nome,onclick:()=>{pistaSel=i;telaJogo()}}))),
+  ...(corrida?GRUPOS[grupo()][1].flatMap((k,j)=>{const n=liberadas(grupo()),nome="Etapa "+(j+1)+" "+COPAS[k].split(" ").pop();
+   if(j*4>=n)return[el("p",{className:"mut",style:"text-align:center;margin:6px 0",textContent:"🔒 "+nome})];
+   return[el("p",{style:"margin:10px 0 4px;font-weight:700",textContent:nome+(figGato(k)?" · 🏆 "+figGato(k).nome:"")}),el("div",{style:"display:grid;grid-template-columns:1fr 1fr;gap:8px"},...[0,1,2,3].map(i=>{const t=j*4+i;return el("button",{className:escolhida()===t?"pri":"",disabled:t>=n,textContent:(t>=n?"🔒 ":(t+1)+". ")+FASES[k*4+i].nome,onclick:()=>{pistaSel=t;telaJogo()}})}))]}):[]),
   corrida&&el("p",{className:"mut",style:"text-align:center",textContent:"Chegue entre os 3 primeiros para abrir a próxima pista."}),
-  corrida&&el("h2",{textContent:FASES[PROVAS(copa.n)[provaEscolhida()]].tema==="mar"?"Aqui é de submarino 🤿":FASES[PROVAS(copa.n)[provaEscolhida()]].tema==="ceu"?"Aqui é de avião ✈️":"Carro ou moto?"}),
-  corrida&&FASES[PROVAS(copa.n)[provaEscolhida()]].tema!=="mar"&&FASES[PROVAS(copa.n)[provaEscolhida()]].tema!=="ceu"&&el("div",{className:"row",style:"justify-content:center"},...[["carro","🏎️ Carro"],["moto","🏍️ Moto"]].map(([v,r])=>el("button",{className:le("veiculo")===v?"pri":"",style:"flex:1",textContent:r,onclick:()=>{guarda("veiculo",v);telaJogo()}}))),
+  corrida&&el("h2",{textContent:FASES[faseEsc()].tema==="mar"?"Aqui é de submarino 🤿":FASES[faseEsc()].tema==="ceu"?"Aqui é de avião ✈️":"Carro ou moto?"}),
+  corrida&&FASES[faseEsc()].tema!=="mar"&&FASES[faseEsc()].tema!=="ceu"&&el("div",{className:"row",style:"justify-content:center"},...[["carro","🏎️ Carro"],["moto","🏍️ Moto"]].map(([v,r])=>el("button",{className:le("veiculo")===v?"pri":"",style:"flex:1",textContent:r,onclick:()=>{guarda("veiculo",v);telaJogo()}}))),
   corrida&&el("button",{style:"display:block;width:100%;margin-top:10px",textContent:le("fantasma")===false?"👻 Fantasma do recorde: desligado":"👻 Fantasma do recorde: ligado",onclick:()=>{guarda("fantasma",le("fantasma")===false);telaJogo()}}),
   el("h2",{textContent:corrida?"Qual você vai controlar?":"Quem vai caçar?"}),
   el("div",{className:"grade"},...cats.map(c=>{const cv=el("canvas",{width:110,height:110});const g=cv.getContext("2d");g.translate(52,58);gatinho(g,c,0);return el("button",{className:"card",onclick:()=>corrida?comecar(c):jogar(c)},cv,el("b",{textContent:c.nome}),el("div",{className:"mut",textContent:(corrida?"troféus: ":"recorde: ")+val(c)}))})),
@@ -1220,19 +1220,25 @@ const FASES=[
 const POLO=20;
 FASES.forEach((f,i)=>f.rival=Math.round(192+i*2.4));
 const TINTA=["#e5384b","#ffb703","#2fbf71","#3a86ff","#b15cff","#ff6fb5","#00c2c7"];
-const COPAS=["Estrela ⭐","Aurora 🌌","Sino 🔔","Rena 🦌","Noel 🎅","Polo 🐻‍❄️","Aventura 🚀","Doces 🍭","Espaço 🚀","Casa dos Gatos 🏠","Telhados 🌙","Japão 🌸","Brasil 🎉","Safári 🦁","Egito 🐫","Paris 🥐","Halloween e Terror 🎃","Parque 🎢","Aviação ✈️","Terror 🧛","Folclore 🌪️","Expedição 🧭","Passeio 🍕","Túnel do Tempo ⏳","Folclore 2 🔥","Folclore 3 🌕"],PONTOS=[10,8,6,4,3,2,1];
+const COPAS=["Estrela ⭐","Aurora 🌌","Sino 🔔","Rena 🦌","Noel 🎅","Polo 🐻‍❄️","Mar 🐙","Doces 🍭","Espaço 🚀","Bagunça 🧶","Telhados 🌙","Japão 🌸","Brasil 🎉","Safári 🦁","Egito 🐫","Paris 🥐","Halloween 🎃","Parque 🎢","Aviação ✈️","Terror 🧛","Folclore 1 🌪️","Expedição 🧭","Passeio 🍕","Túnel do Tempo ⏳","Folclore 2 🔥","Folclore 3 🌕"],PONTOS=[10,8,6,4,3,2,1];
 let copa={n:0,prova:0,pts:{}};
 // pista escolhida, andamento da copa e veículo ficam guardados no aparelho
 let pistaSel=null;
 const guarda=(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}},le=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 const andamento=n=>le("andando_"+n),veiculoDe=c=>le("veiculo")||((c.nome||"").trim().toLowerCase()==="tinhoso"?"moto":"carro");
-const GRUPOS=[["🎄 Festival de Natal",[0,1,2,3,4,5]],["🌍 Copa do Mundo",[11,12,13,14,15]],["🚀 Aventura",[6]],["🎃 Halloween e Terror",[16]],["🌪️ Folclore",[20]],["🏠 Casa dos Gatos",[9]]];
-// copas juntadas: a primeira da lista leva as pistas das outras
-const JUNTAS={6:[6,7,8,17,18,21,22,23],9:[9,10],20:[20,24,25]},SUMIDAS=[19,...Object.values(JUNTAS).flatMap(l=>l.slice(1))];
-const PROVAS=n=>n===16?[64,65,66,67,76,77,78,79]:(JUNTAS[n]||[n]).flatMap(k=>[0,1,2,3].map(i=>k*4+i));
-const abertas=n=>{const c=recs.copa||0,ganhas=k=>k<c?4:Math.min(4,recs["pistas"+k]||0),ja=n===16?(c>19?8:c>16?5:(recs.pistas19||0)>1?4+recs.pistas19:0):(JUNTAS[n]||[n]).reduce((t,k)=>t+ganhas(k),0);return Math.min(PROVAS(n).length,Math.max(1,recs["pistas"+n]||0,ja,(andamento(n)?.prova||0)+1))};
-const provaEscolhida=()=>Math.min(abertas(copa.n)-1,pistaSel??andamento(copa.n)?.prova??0);
-function comecar(c){const prova=provaEscolhida(),a=andamento(copa.n);copa={n:copa.n,prova,pts:a&&a.cat===c.id&&a.prova===prova?{...a.pts}:{}};pistaSel=null;fase=PROVAS(copa.n)[prova];correr(c)}
+// cada tema é uma trilha só; a cada 4 pistas fecha uma etapa, com pódio e troféu
+const GRUPOS=[["🎄 Festival de Natal",[0,1,2,3,4,5]],["🌍 Copa do Mundo",[11,12,13,14,15]],["🚀 Aventura",[6,7,8,17,18,21,22,23]],["🎃 Halloween e Terror",[16,19]],["🌪️ Folclore",[20,24,25]],["🏠 Casa dos Gatos",[9,10]]];
+const grupo=()=>Math.max(0,GRUPOS.findIndex(G=>G[1].includes(copa.n))),trilha=g=>GRUPOS[g][1].flatMap(k=>[0,1,2,3].map(i=>k*4+i));
+const emCurso=n=>{const a=andamento(n);return a&&a.prova<4?a:null};
+// quantas pistas do tema já estão abertas (conta também o que ela já tinha liberado antes)
+const liberadas=g=>{const l=GRUPOS[g][1],c=recs.copa||0,antes=l.reduce((t,k)=>t+(k<c?4:Math.min(4,recs["pistas"+k]||0)),0);
+ return Math.min(l.length*4,Math.max(1,antes,recs["tema"+g]||0,recs["pistas"+l[0]]||0,...l.map((k,j)=>emCurso(k)?j*4+emCurso(k).prova+1:0)))};
+const escolhida=()=>{const g=grupo(),n=liberadas(g);return Math.max(0,Math.min(n-1,pistaSel??le("sel"+g)??n-1))};
+const faseEsc=()=>{const t=escolhida();return GRUPOS[grupo()][1][t>>2]*4+t%4};
+function comecar(c){const g=grupo(),t=escolhida(),n=GRUPOS[g][1][t>>2],prova=t%4,a=emCurso(n);guarda("sel"+g,t);copa={n,prova,pts:a&&a.cat===c.id&&a.prova===prova?{...a.pts}:{}};pistaSel=null;fase=n*4+prova;correr(c)}
+function podio(lista,grande){const h=[grande?92:62,grande?66:44,grande?48:32],col=i=>{const x=lista[i];if(!x)return el("div",{});const a=avatar(x.c);a.style.cssText="width:74px;margin:0 auto";const img=a.querySelector("img");if(img)img.style.cssText+=";width:74px;height:74px;border-radius:50%;object-fit:cover";
+ return el("div",{style:"text-align:center;min-width:0"},el("div",{style:"font-size:"+(i?26:grande?54:38)+"px",textContent:["🏆","🥈","🥉"][i]}),a,el("div",{style:"font-weight:700",textContent:x.c.nome}),el("div",{style:"height:"+h[i]+"px;border-radius:10px 10px 0 0;background:linear-gradient("+["#ffd166,#b8860b","#e8eef8,#8a94a8","#e8a86a,#8a5a2b"][i]+");color:#14100a;font-weight:800;font-size:22px;padding-top:4px",textContent:(i+1)+"º"}),el("div",{className:"mut",textContent:x.pts+" pts"}))};
+ return el("div",{style:"display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:6px;align-items:end;margin:8px 0"},col(1),col(0),col(2))}
 let fase=0;
 // ---- kart 3D ----
 let R3=null;const GEO={},MAT={};
@@ -1786,7 +1792,7 @@ function correr(eu){
  onkeydown=e=>{if(e.key==="ArrowLeft")virar(-1);if(e.key==="ArrowRight")virar(1);if(e.key===" ")usar()};onkeyup=()=>virar(0);
  const btItem=bt("🚀 Turbo",0,"pri");
  const chip="position:absolute;top:10px;padding:6px 14px;border-radius:14px;background:#000a;color:#ffd166;font-weight:800;font-size:20px;",hPos=el("div",{style:chip+"left:10px"}),hTur=el("div",{style:chip+"right:10px"}),hBar=el("div",{style:"height:100%;width:0;background:#35d07f"}),hMeio=el("div",{style:"position:absolute;top:28%;width:100%;text-align:center;font-size:80px;font-weight:800;color:#ffd166;text-shadow:0 4px 12px #000"});
- app.replaceChildren(el("button",{textContent:"← Sair",onclick:()=>{parar();telaJogo()}}),el("p",{className:"mut",textContent:"Copa "+COPAS[copa.n]+" · pista "+(copa.prova+1)+" de "+PROVAS(copa.n).length+": "+F.nome+". Moedas dão velocidade; segure a curva e solte para derrapar."}),
+ app.replaceChildren(el("button",{textContent:"← Sair",onclick:()=>{parar();telaJogo()}}),el("p",{className:"mut",textContent:GRUPOS[grupo()][0]+" · etapa "+(GRUPOS[grupo()][1].indexOf(copa.n)+1)+" · pista "+(copa.prova+1)+" de 4: "+F.nome+". Moedas dão velocidade; segure a curva e solte para derrapar."}),
   el("div",{style:"position:relative;border-radius:22px;overflow:hidden;box-shadow:0 0 28px #ffd16666;max-width:42vh;min-width:260px;margin:auto"},cv,hPos,hTur,el("div",{style:"position:absolute;bottom:8px;left:20px;right:20px;height:8px;background:#000a;border-radius:4px;overflow:hidden"},hBar),hMeio),
   el("div",{className:"row",style:"margin-top:10px"},bt("◀",-1),btItem,bt("▶",1)));
  scrollTo(0,0);
@@ -1888,16 +1894,22 @@ function correr(eu){
   const salvar=(k,v)=>{recs[k]=v;db.collection("recordes").doc(k).set({pts:v}).catch(()=>aviso.textContent="Não consegui salvar o progresso.")};
   if(meu.fim&&(!rec||meu.fim<rec.t)){guarda("fantasma_"+fase,{t:meu.fim,s:rastro});aviso.textContent="👻 Novo recorde nesta pista: "+meu.fim.toFixed(1)+" s"}else if(rec&&meu.fim)aviso.textContent="👻 Seu recorde aqui é "+rec.t.toFixed(1)+" s. Você fez "+meu.fim.toFixed(1)+" s.";
   const antes={...copa.pts};ordem.forEach((o,i)=>copa.pts[o.c.id]=(copa.pts[o.c.id]||0)+(PONTOS[i]||1));
-  const geral=[...todos].sort((a,b)=>copa.pts[b.c.id]-copa.pts[a.c.id]||ordem.indexOf(a)-ordem.indexOf(b)),colocado=geral.indexOf(meu)+1,final=copa.prova===PROVAS(copa.n).length-1;
-  const passou=lugar<=3;if(passou&&!final&&copa.prova+2>abertas(copa.n))salvar("pistas"+copa.n,copa.prova+2);
-  const segue=!final&&(passou||abertas(copa.n)>copa.prova+1);
+  const geral=[...todos].sort((a,b)=>copa.pts[b.c.id]-copa.pts[a.c.id]||ordem.indexOf(a)-ordem.indexOf(b)),colocado=geral.indexOf(meu)+1,final=copa.prova===3,g=grupo(),etapas=GRUPOS[g][1],j=etapas.indexOf(copa.n),t=j*4+copa.prova,fimTema=final&&j===etapas.length-1;
+  const passou=lugar<=3;if(passou&&!fimTema&&t+2>liberadas(g))salvar("tema"+g,t+2);
+  const segue=!final&&(passou||liberadas(g)>t+1);
   guarda("andando_"+copa.n,final?null:{prova:segue?copa.prova+1:copa.prova,pts:segue?copa.pts:antes,cat:eu.id});
   if(final&&colocado<=3)guarda("fig_"+copa.n,eu.id);
-  if(final){if(colocado===1)salvar("corrida_"+eu.id,(recs["corrida_"+eu.id]||0)+1);if(colocado<=3&&copa.n<COPAS.length-1&&copa.n+1>(recs.copa||0))salvar("copa",copa.n+1)}
-  app.replaceChildren(el("div",{className:"topo"},el("h1",{textContent:final?(colocado===1?"🏆 "+eu.nome+" é campeão!":eu.nome+" terminou a copa em "+colocado+"º"):eu.nome+" chegou em "+lugar+"º"}),el("div",{textContent:final?"Copa "+COPAS[copa.n]+" concluída!":segue?"💥 "+acertos+" acertos · próxima: "+FASES[PROVAS(copa.n)[copa.prova+1]].nome:"Chegue entre os 3 para abrir a próxima pista."})),
+  if(final){guarda("etapa_"+copa.n,copa.pts);guarda("sel"+g,fimTema?t:liberadas(g)>t+1?t+1:t)}else guarda("sel"+g,segue?t+1:t);
+  const tema={};etapas.forEach(k=>Object.entries(le("etapa_"+k)||{}).forEach(([id,p])=>tema[id]=(tema[id]||0)+p));
+  const podioTema=fimTema?[...todos].map(o=>({c:o.c,pts:tema[o.c.id]||0})).sort((a,b)=>b.pts-a.pts):null;
+  if(fimTema&&podioTema.findIndex(x=>x.c.id===eu.id)<3)guarda("trofeu_"+g,eu.id);
+  if(final){if(colocado===1)salvar("corrida_"+eu.id,(recs["corrida_"+eu.id]||0)+1);}
+  app.replaceChildren(el("div",{className:"topo"},el("h1",{textContent:final?(colocado===1?"🏆 "+eu.nome+" é campeão!":eu.nome+" terminou a copa em "+colocado+"º"):eu.nome+" chegou em "+lugar+"º"}),el("div",{textContent:fimTema?GRUPOS[g][0]+" concluído! 🎉":final?"Etapa "+(j+1)+" concluída!"+(liberadas(g)>t+1?"":" Chegue entre os 3 na corrida para abrir a próxima."):segue?"💥 "+acertos+" acertos · próxima: "+FASES[etapas[j]*4+copa.prova+1].nome:"Chegue entre os 3 para abrir a próxima pista."})),
    fase%4===3&&el("div",{style:"text-align:center"},el("img",{src:YOKIART[lugar===1?"preso":"festa"],alt:"Yoki",style:"height:210px;max-width:90%;object-fit:contain"}),el("p",{textContent:lugar===1?"Yoki derrotado, enrolado na própria lã 🧶":"Yoki venceu desta vez kkkk"})),
-   el("h2",{textContent:"Classificação da copa"}),...geral.map((o,i)=>el("div",{className:"card",textContent:(["🥇","🥈","🥉"][i]||(i+1)+"º")+" "+o.c.nome+(o===meu?" (você)":"")+" · "+copa.pts[o.c.id]+" pts"})),aviso,
-   el("div",{className:"row",style:"justify-content:center;flex-wrap:wrap"},segue&&el("button",{className:"pri",textContent:"Próxima pista ▶",onclick:()=>{copa.prova++;fase=PROVAS(copa.n)[copa.prova];correr(eu)}}),!final&&!segue&&el("button",{className:"pri",textContent:"Tentar de novo 🔁",onclick:()=>{copa.pts=antes;correr(eu)}}),final&&el("button",{className:"pri",textContent:"Jogar a copa de novo",onclick:()=>{pistaSel=0;comecar(eu)}}),el("button",{textContent:"Escolher outra copa",onclick:()=>{pistaSel=null;telaJogo();scrollTo(0,0)}})));
+   ...(podioTema?[el("h2",{textContent:"🏆 Pódio final do tema 🏆"}),podio(podioTema,true)]:[]),
+   ...(final?[el("h2",{textContent:"Pódio da etapa"}),podio(geral.map(o=>({c:o.c,pts:copa.pts[o.c.id]})),false)]:[]),
+   el("h2",{textContent:final?"Classificação da etapa":"Classificação parcial"}),...geral.map((o,i)=>el("div",{className:"card",textContent:(["🥇","🥈","🥉"][i]||(i+1)+"º")+" "+o.c.nome+(o===meu?" (você)":"")+" · "+copa.pts[o.c.id]+" pts"})),aviso,
+   el("div",{className:"row",style:"justify-content:center;flex-wrap:wrap"},segue&&el("button",{className:"pri",textContent:"Próxima pista ▶",onclick:()=>{copa.prova++;fase++;correr(eu)}}),final&&!fimTema&&liberadas(g)>t+1&&el("button",{className:"pri",textContent:"Próxima etapa ▶",onclick:()=>{copa={n:etapas[j+1],prova:0,pts:{}};fase=copa.n*4;correr(eu)}}),!final&&!segue&&el("button",{className:"pri",textContent:"Tentar de novo 🔁",onclick:()=>{copa.pts=antes;correr(eu)}}),final&&el("button",{textContent:"Jogar a etapa de novo",onclick:()=>{pistaSel=j*4;comecar(eu)}}),el("button",{textContent:"Escolher pista",onclick:()=>{pistaSel=null;telaJogo();scrollTo(0,0)}})));
   scrollTo(0,0)}
  raf=requestAnimationFrame(quadro)
 }
