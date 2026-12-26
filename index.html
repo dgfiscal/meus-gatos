@@ -164,7 +164,7 @@ const fotos={upload:arquivo=>new Promise((ok,erro)=>{const i=new Image(),u=URL.c
   c.getContext("2d").drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);ok({id:c.toDataURL("image/jpeg",.82)})};
  i.onerror=erro;i.src=u})};
 // além dos cadastros, a cópia leva o progresso dos jogos e as escolhas
-const EXTRA=/^(somoff$|veiculo$|perfil$|andando_|fantasma|fig_|festa_|sel\d|etapa_|trofeu_)/;
+const EXTRA=/^(somoff$|veiculo$|perfil$|andando_|fantasma|fig_|festa_|sel\d|etapa_|trofeu_|hotel_)/;
 function copiaSeguranca(){
  const b=document.createElement("button"),r=document.createElement("button"),d=document.createElement("div");
  d.className="row";d.style.cssText="justify-content:center;margin-top:18px;flex-wrap:wrap";
@@ -885,37 +885,121 @@ function jogoBanho(c,n,fim){
   g.fillStyle="#123";g.beginPath();g.roundRect(20,12,320,18,9);g.fill();g.fillStyle="#35d07f";g.beginPath();g.roundRect(20,12,Math.max(18,320*sabao/100),18,9);g.fill();
   placar(g,"🧼 "+Math.round(sabao)+"%","⏱ "+Math.ceil(tempo))});
 }
-// ---- Hotel dos gatos: leve a cada hóspede o que ele pede ----
+// ---- Hotel dos gatos na nevasca: consertar, cuidar e sobreviver até o fim da tempestade ----
+const REFORMAS=[["lareira","🔥 Lareira grande",60,"o fogo dura mais"],["janela","🪟 Janela reforçada",50,"quebra menos"],["porta","🚪 Trinco na porta",50,"abre menos"],
+ ["camas","🛏️ Camas fofas",80,"mais paciência"],["arranhador","🪵 Arranhador",70,"brincar e carinho mais rápidos"],["castelo","🏰 Castelinho",120,"mais moedas"]];
 function jogoHotel(c,n,fim){
- const cv=tela(),g=cv.getContext("2d"),meta=8+n,paciencia=Math.max(3.8,9.5-n*.28),ritmo=Math.max(.75,2.3-n*.08);
- const COISAS=["🍗","🧶","🛏️","🤲"].slice(0,n<4?3:4),NOMES=["Comida","Brinquedo","Cama","Carinho"];
- const quartos=cats.slice(0,6).map((k,i)=>({k,x:i%2?270:90,y:95+Math.floor(i/2)*128,q:null,p:0,feliz:0}));
- let mao=0,feitos=0,vidas=3,prox=.6;
- cv.onpointerdown=e=>{const[x,y]=ponto(cv,e);
-  if(y>440){mao=Math.min(COISAS.length-1,Math.floor(x/(360/COISAS.length)));som("troca");return}
-  const q=quartos.find(q=>Math.abs(q.x-x)<85&&Math.abs(q.y-y)<62);if(!q||q.q===null)return;
-  if(q.q===mao){q.q=null;q.feliz=1;feitos++;som("miau")}else{q.p-=1.5;som("erro");navigator.vibrate?.(80)}};
- cabeca("Fase "+(n+1)+": escolha embaixo e toque no hóspede que pediu. Atenda "+meta+" pedidos.",cv);
- cv._jogo={quartos,pegar:i=>mao=i,feitos:()=>feitos};
- laco((dt,t)=>{
-  prox-=dt;if(prox<=0){const livres=quartos.filter(q=>q.q===null&&q.feliz<=0);if(livres.length){const q=livres[Math.random()*livres.length|0];q.q=Math.random()*COISAS.length|0;q.p=paciencia;som("toque")}prox=ritmo*(.7+Math.random()*.6)}
-  g.fillStyle="#3b2147";g.fillRect(0,0,360,520);g.textAlign="center";g.textBaseline="middle";
-  g.fillStyle="#ffd166";g.font="bold 18px Georgia,serif";g.fillText("🏨 Hotel Miau",180,18);
-  for(const q of quartos){q.feliz-=dt;if(q.q!==null){q.p-=dt;if(q.p<=0){q.q=null;vidas--;som("fssst");q.feliz=-.5}}
-   g.fillStyle=q.q===null?"#6b4a7a":"#8a5f9c";g.beginPath();g.roundRect(q.x-84,q.y-62,168,122,14);g.fill();
-   g.fillStyle="#d9a066";g.fillRect(q.x-84,q.y+38,168,22);
-   g.save();g.translate(q.x-30,q.y+20);gatinho(g,q.k,q.feliz>0?t*8:0,1.15,true);g.restore();
-   g.fillStyle="#fff";g.font="bold 13px system-ui";g.fillText(q.k.nome,q.x-30,q.y+50);
-   if(q.q!==null){g.fillStyle="#fff";g.beginPath();g.arc(q.x+45,q.y-18,28,0,7);g.fill();g.font="30px system-ui";g.fillStyle="#000";g.fillText(COISAS[q.q],q.x+45,q.y-16);
-    const f=Math.max(0,q.p/paciencia);g.fillStyle=f>.5?"#35d07f":f>.25?"#ffd166":"#ff4d5e";g.fillRect(q.x+18,q.y+18,54*f,7)}
-   else if(q.feliz>0){g.font="30px system-ui";g.fillText("💖",q.x+45,q.y-18)}}
-  const w=360/COISAS.length;COISAS.forEach((ic,i)=>{g.fillStyle=i===mao?"#35d07f":"#1d1028";g.beginPath();g.roundRect(i*w+4,446,w-8,68,14);g.fill();g.font="30px system-ui";g.fillStyle="#000";g.fillText(ic,i*w+w/2,472);g.fillStyle=i===mao?"#06120c":"#fff";g.font="bold 12px system-ui";g.fillText(NOMES[i],i*w+w/2,501)});
-  g.font="bold 16px system-ui";g.fillStyle="#fff";g.textAlign="left";g.fillText("❤️".repeat(Math.max(0,vidas)),8,18);g.textAlign="right";g.fillText("✅ "+feitos+"/"+meta,352,18);
-  if(feitos>=meta){fim(true,"Hotel cinco patas: "+feitos+" pedidos atendidos");return false}
-  if(vidas<=0){fim(false,"Três hóspedes reclamaram. Atendeu "+feitos+" de "+meta);return false}});
+ const cv=tela(),g=cv.getContext("2d"),ler=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},grava=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+ let moedas=ler("hotel_moedas",0),tem=ler("hotel_itens",{}),fase="loja",t=0;
+ const DURA=Math.min(90,60+n*3),PAC=Math.max(8,15-n*.4)*(1),janela={x:16,y:62,w:92,h:92},porta={x:272,y:58,w:74,h:128},fogo={x:128,y:64,w:106,h:102};
+ const LUGARES=[[92,300],[268,300],[92,412],[268,412]];
+ const BANDEJA=[["lenha","🪵","Lenha"],["comida","🍗","Ração"],["brinca","🎣","Varinha"],["frio","🧣","Manta"]];
+ const tinho=cats.find(k=>(k.nome||"").trim().toLowerCase()==="tinhoso")||cats[0],hosp=cats.filter(k=>k!==tinho).sort(()=>Math.random()-.5).slice(0,4);
+ let tempo=DURA,estrelas=3,quente=80,lenha=1,quebrada=0,aberta=0,quartos=[],chega=.3,pede=4,evento=6,rato=14,fiscal=null,vemFiscal=18,arrasto=null,dedo=null,aviso="",avisoT=0,ganhas=0,vento=0;
+ const diz=s=>{aviso=s;avisoT=2.4},ganha=q=>{const v=Math.round(q*(tem.castelo?1.5:1));moedas+=v;ganhas+=v;grava("hotel_moedas",moedas)};
+ const perde=s=>{estrelas--;diz(s);som("fssst");navigator.vibrate?.(120)};
+ const dentro=(r,x,y)=>x>=r.x-8&&x<=r.x+r.w+8&&y>=r.y-8&&y<=r.y+r.h+8;
+ const noQuarto=(x,y)=>quartos.find(q=>q.andar>=1&&Math.abs(q.x-x)<78&&y>q.y-104&&y<q.y+26);
+ const atende=q=>{q.q=null;q.feliz=1.4;ganha(5);som("miau")};
+ cv.onpointerdown=e=>{e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(_){}const[x,y]=ponto(cv,e);
+  if(fase==="loja"){
+   REFORMAS.forEach(([id,,preco],i)=>{const bx=12+(i%2)*170,by=92+Math.floor(i/2)*100;if(x>bx&&x<bx+166&&y>by&&y<by+92){if(tem[id])return;if(moedas<preco){som("erro");return diz("Faltam "+(preco-moedas)+" moedas")}moedas-=preco;tem[id]=1;grava("hotel_moedas",moedas);grava("hotel_itens",tem);som("troca")}});
+   if(y>420&&y<490){fase="jogo";som("toque")}return}
+  if(y>448){const b=BANDEJA[Math.min(3,x/90|0)];arrasto={tipo:b[0],ic:b[1],x,y,dist:0};som("troca");return}
+  dedo={x,y,x0:x,y0:y,q:null};
+  if(rato&&typeof rato==="object"&&Math.abs(rato.x-x)<46&&Math.abs(rato.y-30-y)<52){rato.toques++;rato.x+=rato.lado*-26;som("pata");if(rato.toques>=2){rato.foge=true;ganha(3);diz("Xô, Tinhoso!")}return}
+  if(quebrada&&dentro(janela,x,y)){quebrada++;som("pata");if(quebrada>4){quebrada=0;ganha(3);diz("Janela consertada! 🔨")}return}
+  const q=noQuarto(x,y);if(q){if(q.q==="areia"){atende(q);return}dedo.q=q}};
+ cv.onpointermove=e=>{const[x,y]=ponto(cv,e);
+  if(arrasto){const d=Math.hypot(x-arrasto.x,y-arrasto.y);arrasto.x=x;arrasto.y=y;
+   if(arrasto.tipo==="brinca"){const q=noQuarto(x,y);if(q&&q.q==="brinca"){q.prog+=d/(tem.arranhador?130:230);if(q.prog>=1){atende(q);arrasto=null}}}return}
+  if(!dedo)return;const d=Math.hypot(x-dedo.x,y-dedo.y);dedo.x=x;dedo.y=y;
+  if(aberta&&dentro(porta,dedo.x0,dedo.y0)&&Math.abs(x-dedo.x0)>36){aberta=0;ganha(3);som("pata");diz("Porta fechada!");dedo=null;return}
+  if(dedo.q&&dedo.q.q==="carinho"){dedo.q.prog+=d/(tem.arranhador?140:240);if(dedo.q.prog>=1){atende(dedo.q);dedo=null}}};
+ cv.onpointerup=cv.onpointercancel=e=>{const a=arrasto;arrasto=null;dedo=null;if(!a||fase!=="jogo")return;const[x,y]=ponto(cv,e);
+  if(a.tipo==="lenha"){if(dentro(fogo,x,y)){lenha=Math.min(1,lenha+.45);ganha(1);som("toque")}return}
+  const q=noQuarto(x,y);if(q&&q.q===a.tipo&&a.tipo!=="brinca")atende(q);else if(q&&q.q&&a.tipo!=="brinca")som("erro")};
+ cabeca("Nevasca "+(n+1)+": conserte, aqueça e cuide dos hóspedes até a tempestade passar.",cv);
+ const txt=(s,x,y,tam,cor="#fff",borda=true)=>{g.font="800 "+tam+"px system-ui";g.textAlign="center";g.textBaseline="middle";if(borda){g.lineWidth=4;g.lineJoin="round";g.strokeStyle="#1a0f24";g.strokeText(s,x,y)}g.fillStyle=cor;g.fillText(s,x,y)};
+ const caixa=(x,y,w,h,r,cor)=>{g.fillStyle=cor;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()};
+ const desenho=(nome,x,base,alt,cen)=>{const im=cen?SCENIMG[nome]:DINOIMG[nome]?.[0];if(!im?.complete||!im.naturalWidth)return;const w=alt*im.naturalWidth/im.naturalHeight;g.drawImage(im,x-w/2,base-alt,w,alt)};
+ const neve=(x,y,w,h,q,v)=>{g.fillStyle="#fff";for(let i=0;i<q;i++){const px=x+((i*47+t*v*(1+i%3*.3))%w),py=y+((i*29+t*v*.45+i*i)%h);g.beginPath();g.arc(px,py,1.6+i%2,0,7);g.fill()}};
+ function loja(){g.fillStyle="#2a1a3c";g.fillRect(0,0,360,520);neve(0,0,360,520,50,30);
+  txt("🏨 Hotel Miau",180,26,24,"#ffd166");txt("Reforme antes da nevasca  ·  🪙 "+moedas,180,62,15);
+  REFORMAS.forEach(([id,nome,preco,efeito],i)=>{const bx=12+(i%2)*170,by=92+Math.floor(i/2)*100;caixa(bx,by,166,92,14,tem[id]?"#1f6b4a":moedas>=preco?"#5b3a78":"#3d2a50");
+   txt(nome,bx+83,by+24,14);txt(efeito,bx+83,by+48,11,"#d9c8f0",false);txt(tem[id]?"✅ já é seu":"🪙 "+preco,bx+83,by+73,15,tem[id]?"#9dffc8":"#ffd166")});
+  caixa(60,422,240,62,20,"#35d07f");txt("▶ Começar",180,454,24,"#06120c",false);if(avisoT>0)txt(aviso,180,405,15,"#ff8a8a")}
+ function cena(){
+  g.fillStyle="#7a4b63";g.fillRect(0,44,360,400);g.fillStyle="#86556d";for(let x=8;x<360;x+=34)g.fillRect(x,44,14,400);
+  for(const y of[322,434]){caixa(0,y,360,14,0,"#a8713f");g.fillStyle="#c98f52";g.fillRect(0,y,360,4)}
+  // janela
+  const j=janela;caixa(j.x-7,j.y-7,j.w+14,j.h+14,8,"#5a3418");g.fillStyle="#14224a";g.fillRect(j.x,j.y,j.w,j.h);neve(j.x,j.y,j.w,j.h,22,quebrada?150:60);
+  g.strokeStyle="#5a3418";g.lineWidth=6;g.beginPath();g.moveTo(j.x+j.w/2,j.y);g.lineTo(j.x+j.w/2,j.y+j.h);g.moveTo(j.x,j.y+j.h/2);g.lineTo(j.x+j.w,j.y+j.h/2);g.stroke();
+  if(tem.janela){g.strokeStyle="#ffd166";g.lineWidth=3;g.strokeRect(j.x-7,j.y-7,j.w+14,j.h+14)}
+  if(quebrada){g.strokeStyle="#cfeaff";g.lineWidth=2;g.beginPath();for(let i=0;i<9;i++){g.moveTo(j.x+44,j.y+42);g.lineTo(j.x+44+Math.cos(i*.7)*(30+i%3*14),j.y+42+Math.sin(i*.7)*(30+i%3*14))}g.stroke();neve(j.x,j.y,170,150,26,190);
+   for(let i=0;i<quebrada-1;i++){g.save();g.translate(j.x+46,j.y+14+i*23);g.rotate((i%2?1:-1)*.09);caixa(-52,-9,104,18,3,"#c98f52");txt("• •",0,0,12,"#5a3418",false);g.restore()}
+   txt("🔨 toque "+(5-quebrada)+"x",j.x+46,j.y+j.h+18,13,"#8fe3ff")}
+  // lareira
+  const f=fogo;caixa(f.x-8,f.y-10,f.w+16,20,6,"#d9a066");caixa(f.x,f.y+6,f.w,f.h-6,10,"#9a4a3a");caixa(f.x+18,f.y+30,f.w-36,f.h-30,28,"#1c0d10");
+  if(lenha>0){const alt=20+lenha*46*(tem.lareira?1.12:1);for(const[cor,k]of[["#ff5a1f",1],["#ff9d2e",.72],["#ffe066",.42]]){g.fillStyle=cor;g.beginPath();g.moveTo(f.x+53-28*k,f.y+f.h-10);for(let i=0;i<=4;i++)g.lineTo(f.x+53-28*k+i*14*k,f.y+f.h-10-alt*k*(i%2?1:.55)*(1+Math.sin(t*13+i*2)*.14));g.lineTo(f.x+53+28*k,f.y+f.h-10);g.fill()}}
+  txt("🪵🪵",f.x+53,f.y+f.h-8,18,"#fff",false);caixa(f.x+10,f.y+f.h+6,f.w-20,8,4,"#0006");caixa(f.x+10,f.y+f.h+6,(f.w-20)*lenha,8,4,lenha>.4?"#ff9d2e":"#ff4d5e");
+  if(lenha<.3)txt("arraste lenha!",f.x+53,f.y+22,13,"#ffd166");
+  // porta
+  const p=porta;caixa(p.x-7,p.y-7,p.w+14,p.h+14,10,"#5a3418");
+  if(aberta){g.fillStyle="#14224a";g.fillRect(p.x,p.y,p.w,p.h);neve(p.x,p.y,p.w,p.h,30,170);caixa(p.x+p.w-20,p.y,20,p.h,3,"#b9814a");neve(150,p.y,190,160,30,-210);txt("👉 arraste",p.x+30,p.y+p.h+18,13,"#8fe3ff")}
+  else{caixa(p.x,p.y,p.w,p.h,8,"#b9814a");caixa(p.x+10,p.y+12,p.w-20,44,6,"#a06a38");caixa(p.x+10,p.y+68,p.w-20,48,6,"#a06a38");txt("🎄",p.x+37,p.y+34,22,"#fff",false);caixa(p.x+8,p.y+62,10,10,5,"#ffd166");if(tem.porta)txt("🔒",p.x+56,p.y+64,16)}
+  if(tem.arranhador)desenho("arvore",180,322,92,true);if(tem.castelo)desenho("casinha",180,434,88)}
+ function hospedes(){
+  for(const q of quartos){const andando=q.andar<1,x=andando?porta.x+30+(q.x-porta.x-30)*q.andar:q.x,y=andando?200+(q.y-200)*q.andar:q.y;
+   if(!andando)desenho("cama",q.x,q.y+22,tem.camas?86:72);
+   g.save();g.translate(x,y-4-(andando?Math.abs(Math.sin(t*11))*7:q.feliz>0?Math.abs(Math.sin(t*10))*10:0));g.fillStyle="#0005";g.beginPath();g.ellipse(0,4,30,6,0,0,7);g.fill();gatinho(g,q.k,0,1.02);g.restore();
+   if(andando){txt("🧳",x+34,y-14,24,"#fff",false);continue}
+   txt(q.k.nome,q.x,q.y+22,12);
+   if(q.q){const bx=q.x+(q.x<180?-50:50),by=q.y-66,f=Math.max(0,q.p/q.max);g.fillStyle="#fff";g.beginPath();g.arc(bx,by,25,0,7);g.fill();g.strokeStyle=f>.5?"#35d07f":f>.25?"#ffb020":"#ff3b4e";g.lineWidth=6;g.beginPath();g.arc(bx,by,26,-1.57,-1.57+6.28*f);g.stroke();
+    txt({comida:"🍗",brinca:"🎣",carinho:"🤲",areia:"💩",frio:"🥶"}[q.q],bx,by+1,25,"#000",false);
+    txt({comida:"arraste 🍗",brinca:"balance 🎣",carinho:"esfregue o dedo",areia:"toque pra limpar",frio:"arraste 🧣"}[q.q],bx,by+37,11,"#ffe9a8");
+    if(q.prog>0){caixa(bx-24,by-40,48,7,4,"#0008");caixa(bx-24,by-40,48*Math.min(1,q.prog),7,4,"#ff8fb8")}}
+   else if(q.feliz>0)txt("💖",q.x+38,q.y-72-(1.4-q.feliz)*20,26)}}
+ function visitas(){
+  if(rato&&typeof rato==="object"){g.save();g.translate(rato.x,rato.y-Math.abs(Math.sin(t*12))*5);g.scale(-rato.lado,1);gatinho(g,tinho,0,1.2);g.restore();txt(rato.foge?"💨":"😼 toque 2x!",rato.x,rato.y-82,13,"#ffb020")}
+  if(fiscal){const im=YK[fiscal.t>0?(Math.floor(t*3)%2?"guarda1":"guarda2"):fiscal.ok?"ri":"abre"];
+   if(im?.complete&&im.naturalWidth){const h=150,w=h*im.naturalWidth/im.naturalHeight;g.drawImage(im,180-w/2,438-h,w,h)}
+   caixa(70,190,220,42,14,"#1a0f24ee");txt(fiscal.t>0?"🕵️ Fiscal Yoki: "+Math.ceil(fiscal.t)+"s":fiscal.ok?"Aprovado! +20 🪙":"Bagunça! -1 ⭐",180,211,17,fiscal.t>0?"#ffd166":fiscal.ok?"#9dffc8":"#ff8a8a")}}
+ const bagunca=()=>(quebrada?1:0)+(aberta?1:0)+(lenha<.2?1:0)+quartos.filter(q=>q.q==="areia").length;
+ function atualiza_(dt){
+  tempo-=dt;
+  lenha=Math.max(0,lenha-dt/(tem.lareira?34:23));
+  quente=Math.max(0,Math.min(100,quente+dt*((lenha>.05?3+lenha*2:-2.6)-(quebrada?3.2:0)-(aberta?4.2:0))));
+  chega-=dt;if(chega<=0&&quartos.length<4){const i=quartos.length;quartos.push({k:hosp[i],x:LUGARES[i][0],y:LUGARES[i][1],andar:0,q:null,p:0,max:1,feliz:0,prog:0});chega=i<1?1.5:11;som("miau")}
+  for(const q of quartos){q.andar=Math.min(1,q.andar+dt/2);q.feliz-=dt;if(q.q){q.p-=dt*(quente<30?1.6:1);if(q.p<=0){q.q=null;perde(q.k.nome+" reclamou! -1 ⭐")}}}
+  pede-=dt;if(pede<=0){const l=quartos.filter(q=>q.andar>=1&&!q.q&&q.feliz<=0);if(l.length){const q=l[Math.random()*l.length|0],o=["comida","brinca","carinho","areia"];q.q=quente<40?"frio":o[Math.random()*o.length|0];q.max=q.p=PAC*(tem.camas?1.3:1);q.prog=0;som("toque")}pede=Math.max(2.2,4.6-n*.18)*(.7+Math.random()*.6)}
+  evento-=dt;if(evento<=0){const o=[];if(!quebrada&&Math.random()<(tem.janela?.45:1))o.push("j");if(!aberta&&Math.random()<(tem.porta?.45:1))o.push("p");o.push("v");
+   const e=o[Math.random()*o.length|0];if(e==="j"){quebrada=1;diz("💥 O vento quebrou a janela!")}else if(e==="p"){aberta=1;diz("🌬️ A porta abriu!")}else{lenha=Math.max(0,lenha-.35);diz("💨 Ventania na lareira!")}
+   try{if(!mudo){ligaSom();chiado(1.5,480,.35)}}catch(_){}evento=Math.max(3.6,7.5-n*.25)*(.8+Math.random()*.5)}
+  if(typeof rato==="number"){rato-=dt;if(rato<=0&&quartos.some(q=>q.andar>=1)){const q=quartos[Math.random()*quartos.length|0],lado=q.x<180?-1:1;rato={x:lado<0?390:-30,y:q.y,alvo:q,lado,toques:0,foge:false};rato.lado=q.x<rato.x?-1:1;som("miau")}else if(rato<=0)rato=3}
+  else{rato.x+=rato.lado*(rato.foge?-330:52+n*3)*dt;
+   if(!rato.foge&&Math.abs(rato.x-rato.alvo.x)<30){const q=rato.alvo;if(!q.q){q.q="comida";q.max=q.p=PAC*.7}else q.p-=4;diz("Tinhoso roubou a ração de "+q.k.nome+"!");som("fssst");rato.foge=true}
+   if(rato.x<-60||rato.x>420)rato=10+Math.random()*8}
+  vemFiscal-=dt;if(!fiscal&&vemFiscal<=0&&tempo>9){fiscal={t:7,fim:0,ok:false};diz("O fiscal chegou! Arrume tudo!");som("erro")}
+  if(fiscal){if(fiscal.t>0){fiscal.t-=dt;if(fiscal.t<=0){fiscal.ok=bagunca()===0;fiscal.fim=2;if(fiscal.ok){ganha(20);som("vitoria");estrelas=Math.min(3,estrelas+1)}else perde("O Yoki achou bagunça!")}}else{fiscal.fim-=dt;if(fiscal.fim<=0){fiscal=null;vemFiscal=26}}}}
+ laco((dt,tt)=>{if(!cv.isConnected)return false;t=tt;avisoT-=dt;
+  if(fase==="loja"){loja();return}
+  atualiza_(dt);cena();hospedes();visitas();
+  if(quente<55){g.fillStyle="rgba(120,190,255,"+((55-quente)/55*.45)+")";g.fillRect(0,44,360,400)}
+  neve(0,44,360,400,quebrada||aberta?70:14,quebrada||aberta?260:25);
+  // placar
+  g.fillStyle="#1a0f24";g.fillRect(0,0,360,44);txt("⭐".repeat(Math.max(0,estrelas))+"☆".repeat(3-Math.max(0,estrelas)),44,22,17,"#ffd166",false);
+  txt("🌡️",108,22,18,"#fff",false);caixa(122,16,86,12,6,"#0009");caixa(122,16,86*quente/100,12,6,quente>55?"#ff9d2e":quente>30?"#8fe3ff":"#4a7bff");
+  txt("❄️ "+Math.max(0,Math.ceil(tempo))+"s",250,22,15);txt("🪙 "+moedas,322,22,15,"#ffd166");
+  if(avisoT>0&&!fiscal){caixa(40,194,280,28,10,"#1a0f24dd");txt(aviso,180,208,13,"#fff",false)}
+  g.fillStyle="#1a0f24";g.fillRect(0,448,360,72);BANDEJA.forEach(([id,ic,nome],i)=>{caixa(i*90+4,452,82,64,14,arrasto?.tipo===id?"#35d07f":"#3d2a50");txt(ic,i*90+45,474,28,"#fff",false);txt(nome,i*90+45,503,12)});
+  if(arrasto)txt(arrasto.ic,arrasto.x+(arrasto.tipo==="brinca"?Math.sin(t*20)*3:0),arrasto.y-24,40,"#fff",false);
+  if(estrelas<=0){fim(false,"Os hóspedes foram embora. Você juntou 🪙 "+ganhas);return false}
+  if(quente<=0){fim(false,"O hotel congelou! 🥶 Não deixe a lareira apagar. Você juntou 🪙 "+ganhas);return false}
+  if(tempo<=0){ganha(10*estrelas);fim(true,"A nevasca passou! "+"⭐".repeat(estrelas)+" e 🪙 "+ganhas+" para reformar.");return false}});
 }
 Object.assign(EXTRAS,{
- hotel:{nome:"🏨 Hotel dos Gatos",titulo:"Hotel dos Gatos 🏨",regra:"Escolha comida, brinquedo ou cama e toque em quem pediu, antes da paciência acabar.",semGato:true,rodar:jogoHotel}});
+ hotel:{nome:"🏨 Hotel dos Gatos",titulo:"Hotel dos Gatos 🏨",regra:"Nevasca! Conserte janela, porta e lareira, cuide dos hóspedes, enxote o Tinhoso e passe na fiscalização do Yoki.",semGato:true,rodar:jogoHotel}});
 
 // ================= tabuleiros =================
 function dadoFace(g,x,y,v,t){g.fillStyle="#fff";g.beginPath();g.roundRect(x-t/2,y-t/2,t,t,t*.2);g.fill();g.fillStyle="#1b1b22";
