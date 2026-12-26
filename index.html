@@ -1051,6 +1051,16 @@ Object.assign(EXTRAS,{
  ludo:{nome:"🏠 Ludo dos Gatos",titulo:"Ludo dos Gatos 🏠",regra:"Tire 6 para sair da caminha, ande e leve seus 2 gatinhos para casa. Pare em cima de um rival para mandá-lo de volta.",quem:"Quem é você?",semFase:true,pessoas:[2,4],rodar:jogoLudo},
  damas:{nome:"♟️ Damas dos Gatos",titulo:"Damas dos Gatos ♟️",regra:"Ande na diagonal pra frente, coma pulando por cima e vire dama na última linha. Só a dama volta.",quem:"Quem é você?",pessoas:[2,2],rodar:jogoDamas}});
 
+// sons dos especiais do Cat Kombat, um para cada lutador
+Object.assign(SONS,{
+ // miauuuu chorão: sobe, segura tremendo e cai
+ esp_tinhoso:()=>{for(const[m,v]of[[1,.4],[2.01,.16]]){nota(430*m,.22,"sawtooth",0,900*m,v);for(let i=0;i<7;i++)nota((900-i*25)*m,.12,"sawtooth",.2+i*.09,(780-i*25)*m,v);nota(720*m,.5,"sawtooth",.83,260*m,v)}},
+ esp_haru:()=>{chiado(.7,500,.9);nota(120,.6,"sawtooth",0,520,.35);chiado(.5,1600,.5)},
+ esp_sushi:()=>{chiado(.9,450,1);chiado(.7,1300,.5);[0,.08,.17,.27,.38].forEach((q,i)=>nota(300+i*90,.09,"sine",q,700+i*120,.3))},
+ esp_gato:()=>[0,.11,.22,.33,.44,.55].forEach((q,i)=>nota(220+i*70,.11,"triangle",q,520+i*90,.45)),
+ esp_ravena:()=>{nota(700,.6,"sine",0,70,.45);nota(710,.6,"square",.03,75,.15);chiado(.4,3500,.5)},
+ esp_jade:()=>{[1047,1319,1568,2093].forEach((f,i)=>nota(f,.2,"triangle",i*.06,f,.4));chiado(.25,6000,.6)},
+ esp_yoki:()=>{[0,.22,.44].forEach(q=>nota(190,.2,"square",q,60,.35));chiado(.4,250,.8)}});
 // ---- Cat Kombat: luta de patadas, um contra um, sem sangue ----
 const IMG_YOKIA={},IMG_LUTA={};
 // as poses de luta de cada gato, desenhadas olhando para a direita
@@ -1067,7 +1077,7 @@ function jogoArena(cat,_,fim){
  function nova(){const r=fila[n];eu=lutador(cat,80,1,100);el_=lutador(r,280,-1,r.chefe?140:100);tiros=[];faiscas=[];parts=[];banner=miau=rastro=garras=null;tremor=escuro=flash=0;tempo=60;fase="pronto";relogio=1.8;especialFinal=false;som("bip")}
  const perto=(a,b,d)=>Math.abs(a.x-b.x)<d&&Math.abs(a.y-b.y)<70;
  function atacar(a,tipo){if(fase!=="luta"||a.golpe||a.dano>0||a.espera>0)return;
-  if(tipo==="especial"){if(a.energia<100)return;a.energia=0;som("joga");anuncia(GOLPES[a.id][0],GOLPES[a.id][1])}else som("pata");
+  if(tipo==="especial"){if(a.energia<100)return;a.energia=0;som("esp_"+a.id);anuncia(GOLPES[a.id][0],GOLPES[a.id][1])}else som("pata");
   a.golpe=tipo;a.t=0;a.feito=false;a.defende=false}
  const pular=a=>{if(fase==="luta"&&a.y===0&&a.dano<=0){a.vy=430;som("pulo")}};
  function ferir(a,b,q){if(b.defende&&b.y===0){q=Math.ceil(q*.2);som("toque")}else{b.dano=.28;b.golpe=null;som("acerto")}
@@ -1080,13 +1090,13 @@ function jogoArena(cat,_,fim){
  function golpeEspecial(a,b,q){const def=b.defende&&b.y===0;ferir(a,b,q);return !def}
  function especial(a,b){const cor=GOLPES[a.id]?.[1]||"#fff";
   if(a.id==="tinhoso"){ // o miado chorão varre a arena e joga o outro pro outro lado
-   miau={a,t:1.1};tremor=1;som("miado",560);som("miau");
+   miau={a,t:1.1};tremor=1;
    const pegou=golpeEspecial(a,b,18),lado=b.x>=a.x?1:-1;
    b.x+=0;b.empurra=lado*(pegou?620:240);if(pegou){b.vy=300;b.dano=.9;b.giro=.9}}
   else if(a.id==="ravena"){chuva(34,a.x,a.y+70,["#9d4edd","#3c096c","#1b0b2e"],120,{r:11,vida:.7,max:.7});
-   a.x=Math.max(30,Math.min(330,b.x+b.lado*-70));a.lado=b.x>a.x?1:-1;escuro=.9;som("fssst");
+   a.x=Math.max(30,Math.min(330,b.x+b.lado*-70));a.lado=b.x>a.x?1:-1;escuro=.9;
    chuva(24,a.x,a.y+70,["#9d4edd","#c77dff"],100,{r:9});if(perto(a,b,100)&&golpeEspecial(a,b,18)){garras={x:b.x,y:b.y+80,cor:"#c77dff",t:.55};tremor=.5}}
-  else if(a.id==="jade"){const de=a.x;a.x=Math.max(30,Math.min(330,b.x-a.lado*55));rastro={de,ate:a.x,y:a.y,lado:a.lado,a,t:.55};som("estrela");
+  else if(a.id==="jade"){const de=a.x;a.x=Math.max(30,Math.min(330,b.x-a.lado*55));rastro={de,ate:a.x,y:a.y,lado:a.lado,a,t:.55};
    if(perto(a,b,100)&&golpeEspecial(a,b,19)){garras={x:b.x,y:b.y+80,cor:"#ffd166",t:.6};tremor=.6;chuva(28,b.x,b.y+80,["#ffd166","#fff3b0"],200,{tipo:"brilho",r:7})}}
   else tiros.push({x:a.x+a.lado*40,y:a.id==="sushi"?0:a.id==="gato"?26:a.id==="yoki"?150:a.y+75,vy:a.id==="yoki"?60:0,v:a.lado*(a.id==="sushi"?210:250),dono:a,cor,tipo:a.id,r:a.id==="yoki"?30:a.id==="haru"?24:20,de:a.x+a.lado*40,idade:0})}
  function acertou(p,b){const pegou=golpeEspecial(p.dono,b,p.tipo==="yoki"?20:18);
