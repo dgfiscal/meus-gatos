@@ -1079,6 +1079,18 @@ const IMG_YOKIA={},IMG_LUTA={};
 function poses(id){if(!LUTAART[id])return null;return IMG_LUTA[id]||(IMG_LUTA[id]=Object.fromEntries(Object.entries(LUTAART[id]).map(([n,src])=>{const i=new Image();i.src=src;return[n,i]})))}
 // os desenhos de luta começam a chegar assim que o app abre
 Object.keys(LUTAART).forEach(poses);IMG_YOKIA.i=new Image();IMG_YOKIA.i.src=YOKIART.frente;
+// cenários da luta: céu, chão, desenhos ao fundo (s = cenário, d = bichos e objetos) e o que cai do céu
+const CENAS=[
+ {ceu:["#050a24","#24306b","#7a5aa8"],astro:"#fff4c2",chao:["#dfe9f7","#ffffff"],luzes:true,cai:["#fff"],itens:[["d","casinha",66,170],["d","natal",178,200],["d","casinha",300,140]]},
+ {ceu:["#7fc4f5","#bfe3ff","#ffd9e6"],chao:["#6f9e52","#8fc06a"],cai:["#ffb7d0","#ff8fb8"],itens:[["d","fuji",180,190,40],["d","sakura",48,190],["d","torii",290,170]]},
+ {ceu:["#ff9a4d","#ffc773","#ffe9b0"],astro:"#fff6d5",chao:["#d9a95b","#ecc57c"],itens:[["d","piramide",105,190],["d","piramide",215,110,20],["d","esfinge",306,140]]},
+ {ceu:["#2b6fd6","#5fb4f0","#c9ecff"],astro:"#ffe066",chao:["#c98f52","#e8b877"],cai:["#ff4d5e","#ffd166","#35d07f","#a855f7"],itens:[["d","pao",180,230,10],["d","carnaval",52,120],["d","carnaval",312,120]]},
+ {ceu:["#f7d9b5","#f3c6a0","#d99a7a"],chao:["#8a5530","#a86e44"],itens:[["s","prateleira",58,190],["d","sofa",196,128],["d","cama",314,120]]},
+ {ceu:["#1a1450","#5b2a86","#ff7a8a"],astro:"#fff4c2",chao:["#4a3b6b","#6a579a"],luzes:true,itens:[["d","rodagig",60,220],["d","circo",196,150],["d","carrossel",312,150]]}
+];
+const CENA_YOKI={ceu:["#0d0208","#4a0a1c","#b3261e"],chao:["#1d1016","#3a2029"],cai:["#ff7a00","#ffd23f"],itens:[["s","vulcaof",60,160],["s","sombrio",210,250],["s","vulcaof",330,120]]};
+// todos do mesmo porte na tela (quem é mais fofinho no desenho encolhe um tiquinho)
+const TAMANHO={gato:1.02,haru:.95,jade:.99,ravena:1.01,sushi:.96};
 const GOLPES={tinhoso:["Miado Supersônico","#ff7a00"],ravena:["Fúria","#ff3b30"],haru:["Sumiço","#9d4edd"],jade:["Garra Dourada","#ffc933"],sushi:["Onda d'Água","#3ea8ff"],gato:["Patona Gigante","#35d07f"],yoki:["Novelo Gigante","#ff4d5e"]};
 function jogoArena(cat,_,fim){
  cats.forEach(c=>poses((c.nome||"").trim().toLowerCase()));
@@ -1212,7 +1224,7 @@ function jogoArena(cat,_,fim){
   x.globalCompositeOperation="source-in";x.fillStyle="#e9ddff";x.fillRect(0,0,c.width,c.height);x.globalCompositeOperation="destination-out";x.drawImage(im,m,m);BORDAS.set(im,c);return c}
  function bicho(a,t){const P=poses(a.id);if(P&&P.guarda.complete&&P.guarda.naturalWidth){
    const nome=a.caido?"caido":a.id==="ravena"&&a.golpe==="especial"?(Math.floor(a.t*9)%2?"chute":"patada"):a.id==="tinhoso"&&a.golpe==="especial"?"guarda":a.golpe==="chute"?"chute":a.golpe?"patada":a.defende?"defesa":a.y>0?"pulo":"guarda";
-   const im=P[nome].complete&&P[nome].naturalWidth?P[nome]:P.guarda,E=150*(a.id==="haru"?.7:1)/P.guarda.naturalHeight,w=im.naturalWidth*E,h=im.naturalHeight*E;
+   const im=P[nome].complete&&P[nome].naturalWidth?P[nome]:P.guarda,E=150*(TAMANHO[a.id]||1)/P.guarda.naturalHeight,w=im.naturalWidth*E,h=im.naturalHeight*E;
    let dx=0,giro=0,s=1;
    const grita=a.id==="tinhoso"&&a.golpe==="especial";
    if(a.golpe&&!grita){const k=Math.sin(Math.min(1,a.t/(a.golpe==="chute"?.46:a.golpe==="patada"?.3:.55))*Math.PI);if(a.golpe==="especial")s=1+k*.1;else dx=a.lado*k*22}
@@ -1261,15 +1273,20 @@ function jogoArena(cat,_,fim){
  function barra(x,a,dir){g.fillStyle="#000a";g.fillRect(x,14,150,16);g.fillStyle=a.vida/a.max>.35?"#35d07f":"#ff4d5e";const w=146*a.vida/a.max;g.fillRect(dir?x+148-w:x+2,16,w,12);
   g.fillStyle="#000a";g.fillRect(x,33,150,7);g.fillStyle=a.energia>=100?"#ffd166":"#5ec8ff";const e=148*a.energia/100;g.fillRect(dir?x+149-e:x+1,34,e,5);
   g.fillStyle="#fff";g.font="bold 14px system-ui";g.textAlign=dir?"right":"left";g.fillText(a.nome,dir?x+150:x,56)}
+ const sorteioCena=dupla?rede.partida%CENAS.length:Math.random()*CENAS.length|0;
+ function cenario(t){
+  const C=el_.id==="yoki"?CENA_YOKI:CENAS[(sorteioCena+n)%CENAS.length];
+  const ceu=g.createLinearGradient(0,0,0,CHAO);C.ceu.forEach((c,i)=>ceu.addColorStop(i/(C.ceu.length-1),c));g.fillStyle=ceu;g.fillRect(-10,-10,380,420);
+  if(C.astro){g.fillStyle=C.astro;g.beginPath();g.arc(300,100,26,0,7);g.fill()}
+  for(const[de,nome,x,alt,sobe=0]of C.itens){const im=de==="s"?SCENIMG[nome]:DINOIMG[nome]?.[0];if(!im?.complete||!im.naturalWidth)continue;
+   const w=alt*im.naturalWidth/im.naturalHeight;g.drawImage(im,x-w/2,CHAO+6-alt-sobe,w,alt)}
+  g.fillStyle=C.chao[0];g.fillRect(-10,CHAO,380,60);g.fillStyle=C.chao[1];for(let i=0;i<7;i++)g.fillRect(i*56,CHAO,52,8);
+  if(C.luzes)for(let i=0;i<13;i++){g.fillStyle=["#ff4d5e","#ffd166","#35d07f","#5ec8ff"][(i+(t*3|0))%4];g.beginPath();g.arc(i*30,72+Math.sin(i*1.2)*6,4,0,7);g.fill()}
+  if(C.cai)for(let i=0;i<34;i++){g.fillStyle=C.cai[i%C.cai.length];const x=((i*97+Math.sin(t*1.3+i)*22)%360+360)%360,y=(i*61+t*(26+i%5*9))%(CHAO-60)+60;g.beginPath();g.ellipse(x,y,3.4,2.2,t*2+i,0,7);g.fill()}
+  g.fillStyle="#0007";g.fillRect(-10,-10,380,66)}
  function desenhar(t,dt){
   g.save();if(tremor>0){g.translate((Math.random()-.5)*16*tremor,(Math.random()-.5)*12*tremor);tremor-=dt*1.4}
-  const ceu=g.createLinearGradient(0,0,0,400);ceu.addColorStop(0,"#050a24");ceu.addColorStop(.65,"#3a1f66");ceu.addColorStop(1,"#c2506a");g.fillStyle=ceu;g.fillRect(0,0,360,400);
-  g.fillStyle="#fff4c2";g.beginPath();g.arc(290,100,28,0,7);g.fill();
-  g.fillStyle="#fff";for(let i=0;i<30;i++)g.fillRect((i*97)%360,(i*53)%190+60,2,2);
-  g.fillStyle="#1a1038";for(let i=0;i<8;i++){const x=i*52-10,h=55+(i*37)%60;g.fillRect(x,CHAO-h-20,44,h+20);g.beginPath();g.moveTo(x-4,CHAO-h-20);g.lineTo(x+22,CHAO-h-44);g.lineTo(x+48,CHAO-h-20);g.fill()}
-  g.fillStyle="#ffd166";for(let i=0;i<22;i++)g.fillRect((i*71)%350+4,CHAO-18-(i*29)%60,6,8);
-  for(let i=0;i<13;i++){g.fillStyle=["#ff4d5e","#ffd166","#35d07f","#5ec8ff"][(i+(t*3|0))%4];g.beginPath();g.arc(i*30,72+Math.sin(i*1.2)*6,4,0,7);g.fill()}
-  g.fillStyle="#7a3f22";g.fillRect(0,CHAO,360,48);g.fillStyle="#9a5a32";for(let i=0;i<7;i++)g.fillRect(i*56,CHAO,52,8);
+  cenario(t);
   if(escuro>0){g.fillStyle="rgba(12,0,30,"+Math.min(.75,escuro)+")";g.fillRect(-10,-10,380,420);escuro-=dt*1.2}
   bicho(el_,t);bicho(eu,t);
   g.textAlign="center";g.textBaseline="middle";
