@@ -1049,6 +1049,125 @@ Object.assign(EXTRAS,{
  ludo:{nome:"🏠 Ludo dos Gatos",titulo:"Ludo dos Gatos 🏠",regra:"Tire 6 para sair da caminha, ande e leve seus 2 gatinhos para casa. Pare em cima de um rival para mandá-lo de volta.",quem:"Quem é você?",semFase:true,pessoas:[2,4],rodar:jogoLudo},
  damas:{nome:"♟️ Damas dos Gatos",titulo:"Damas dos Gatos ♟️",regra:"Ande na diagonal pra frente, coma pulando por cima e vire dama na última linha. Só a dama volta.",quem:"Quem é você?",pessoas:[2,2],rodar:jogoDamas}});
 
+// ---- Cat Kombat: luta de patadas, um contra um, sem sangue ----
+const IMG_YOKIA={};
+const GOLPES={tinhoso:["Bola de Fogo","#ff7a00"],ravena:["Sombra","#9d4edd"],haru:["Miado Supersônico","#ff5fae"],jade:["Garra Dourada","#ffc933"],sushi:["Onda d'Água","#3ea8ff"],gato:["Rolo de Lã","#35d07f"],yoki:["Novelo Gigante","#ff4d5e"]};
+function jogoArena(cat,_,fim){
+ if(!IMG_YOKIA.i){IMG_YOKIA.i=new Image();IMG_YOKIA.i.src=YOKIART.frente}
+ const meuId=c=>(c.nome||"").trim().toLowerCase();
+ const fila=[...cats.filter(k=>k!==cat).sort(()=>Math.random()-.5),{nome:"Yoki",id:"yoki",chefe:true}];
+ const cv=el("canvas",{width:360,height:400,style:"width:100%;max-height:52vh;object-fit:contain;background:#0a1330;border:2px solid var(--line);border-radius:22px;touch-action:none"}),g=cv.getContext("2d");
+ const CHAO=352,segura={};let n=0,eu,el_,tiros,tempo,fase,relogio,faiscas,especialFinal;
+ const lutador=(c,x,lado,vida)=>({c,id:c.chefe?"yoki":meuId(c),nome:c.nome,x,y:0,vy:0,lado,vida,max:vida,energia:0,golpe:null,t:0,dano:0,defende:false,espera:0,caido:0});
+ function nova(){const r=fila[n];eu=lutador(cat,80,1,100);el_=lutador(r,280,-1,r.chefe?140:100);tiros=[];faiscas=[];tempo=60;fase="pronto";relogio=1.8;especialFinal=false;som("bip")}
+ const perto=(a,b,d)=>Math.abs(a.x-b.x)<d&&Math.abs(a.y-b.y)<70;
+ function atacar(a,tipo){if(fase!=="luta"||a.golpe||a.dano>0||a.espera>0)return;
+  if(tipo==="especial"){if(a.energia<100)return;a.energia=0;som("joga")}else som("pata");
+  a.golpe=tipo;a.t=0;a.feito=false;a.defende=false}
+ const pular=a=>{if(fase==="luta"&&a.y===0&&a.dano<=0){a.vy=430;som("pulo")}};
+ function ferir(a,b,q){if(b.defende&&b.y===0){q=Math.ceil(q*.2);som("toque")}else{b.dano=.28;b.golpe=null;som("acerto")}
+  b.vida=Math.max(0,b.vida-q);b.x+=a.lado*(b.defende?8:22);a.energia=Math.min(100,a.energia+q*1.7);b.energia=Math.min(100,b.energia+q);
+  faiscas.push({x:b.x-a.lado*24,y:CHAO-b.y-80,t:.35})}
+ function especial(a,b){const cor=GOLPES[a.id]?.[1]||"#fff";
+  if(a.id==="ravena"){a.x=Math.max(30,Math.min(330,b.x+b.lado*-58));a.lado=b.x>a.x?1:-1;if(perto(a,b,90))ferir(a,b,18)}
+  else if(a.id==="jade"){a.x=Math.max(30,Math.min(330,b.x-a.lado*50));if(perto(a,b,90))ferir(a,b,19)}
+  else tiros.push({x:a.x+a.lado*40,y:a.y+70,v:a.lado*250,dono:a,cor,tipo:a.id,r:a.id==="yoki"?30:19})}
+ function mover(a,b,dt){
+  if(a.golpe){a.t+=dt;const dur=a.golpe==="chute"?.46:a.golpe==="patada"?.3:.55,acerta=a.golpe==="patada"?.12:a.golpe==="chute"?.22:.2;
+   if(!a.feito&&a.t>=acerta){a.feito=true;if(a.golpe==="especial")especial(a,b);else if(perto(a,b,a.golpe==="chute"?96:78))ferir(a,b,(a.golpe==="chute"?9:6)+(a===el_?1+(n>2)+(n>4):0))}
+   if(a.t>=dur){a.golpe=null;a.espera=.08}}
+  a.dano-=dt;a.espera-=dt;
+  if(a.y>0||a.vy>0){a.y+=a.vy*dt;a.vy-=1150*dt;if(a.y<=0){a.y=0;a.vy=0}}
+  if(!a.golpe&&a.y===0)a.lado=b.x>a.x?1:-1;
+  a.x=Math.max(30,Math.min(330,a.x))}
+ function robo(dt){const a=el_,b=eu,forca=.55+n*.08,d=Math.abs(a.x-b.x);a.pensa=(a.pensa||0)-dt;
+  if(a.pensa<=0){a.pensa=.3-n*.022;a.plano="espera";a.defende=false;
+   const vem=tiros.find(t=>t.dono===b&&Math.abs(t.x-a.x)<120);
+   if(vem&&Math.random()<forca)pular(a);
+   else if(a.energia>=100&&Math.random()<forca)atacar(a,"especial");
+   else if(d>84)a.plano="vai";
+   else if(b.golpe&&Math.random()<forca*.85)a.defende=true;
+   else if(Math.random()<forca+.2)atacar(a,Math.random()<.6?"patada":"chute");
+   else a.plano=Math.random()<.4?"volta":"espera"}
+  if(!a.golpe&&a.dano<=0){if(a.plano==="vai"&&d>64)a.x+=a.lado*(80+n*10)*dt;if(a.plano==="volta")a.x-=a.lado*70*dt}}
+ function quadro(dt,t){
+  if(!cv.isConnected)return false;
+  if(fase==="pronto"){relogio-=dt;if(relogio<=0){fase="luta";som("vai")}}
+  else if(fase==="luta"){tempo-=dt;
+   eu.defende=!!segura.defesa&&!eu.golpe&&eu.y===0;
+   if(!eu.golpe&&!eu.defende&&eu.dano<=0)eu.x+=((segura.dir?1:0)-(segura.esq?1:0))*150*dt;
+   robo(dt);mover(eu,el_,dt);mover(el_,eu,dt);
+   // um não atravessa o outro no chão
+   if(Math.abs(eu.x-el_.x)<66&&eu.y<40&&el_.y<40){const m=(eu.x+el_.x)/2,s=eu.x<=el_.x?-1:1;eu.x=m+s*33;el_.x=m-s*33}
+   for(const p of tiros){p.x+=p.v*dt;const b=p.dono===eu?el_:eu;if(!p.fim&&Math.abs(p.x-b.x)<34&&p.y>b.y-10&&p.y<b.y+125){p.fim=true;ferir(p.dono,b,p.tipo==="yoki"?20:18)}}
+   tiros=tiros.filter(p=>!p.fim&&p.x>-40&&p.x<400);
+   if(eu.vida<=0||el_.vida<=0||tempo<=0){const ganhei=el_.vida/el_.max<eu.vida/eu.max;fase="fim";relogio=ganhei?3:2.4;(ganhei?el_:eu).caido=.001;tiros=[];for(const a of[eu,el_]){a.golpe=null;a.defende=false;a.y=0;a.vy=0}som(ganhei?"estrela":"ai")}}
+  else{relogio-=dt;for(const a of[eu,el_])if(a.caido)a.caido+=dt;
+   if(relogio<=0){const ganhei=el_.caido>0;
+    if(!ganhei){fim(false,el_.nome+" te venceu na luta "+(n+1)+" de "+fila.length+".");return false}
+    if(n===fila.length-1){fim(true,cat.nome+" derrotou o Yoki e é campeão da Cat Kombat!");return false}
+    n++;nova()}}
+  desenhar(t);atualiza()}
+ function bicho(a,t){const yoki=a.id==="yoki",im=yoki?IMG_YOKIA.i:PERFIL[a.lado>0?0:1][a.id],alt=yoki?185:150;
+  g.save();g.translate(a.x,CHAO-a.y);
+  g.fillStyle="#0006";g.beginPath();g.ellipse(0,a.y+4,44,10,0,0,7);g.fill();
+  let dx=0,giro=0,sx=1,sy=1+Math.sin(t*5+a.lado)*.015;
+  if(a.golpe==="patada"){const k=Math.sin(Math.min(1,a.t/.3)*Math.PI);dx=a.lado*k*26;giro=a.lado*k*.16}
+  if(a.golpe==="chute"){const k=Math.sin(Math.min(1,a.t/.46)*Math.PI);dx=a.lado*k*34;giro=-a.lado*k*.55}
+  if(a.golpe==="especial"){sx=sy=1+Math.sin(a.t/.55*Math.PI)*.12}
+  if(a.dano>0){dx=-a.lado*8;giro=-a.lado*.25}
+  if(a.defende){sy=.86;sx=1.06}
+  if(a.caido){const k=Math.min(1,a.caido*2.4);giro=-a.lado*k*1.45;dx=-a.lado*k*20}
+  g.translate(dx,0);g.rotate(giro);g.scale(sx,sy);
+  if(im&&im.complete&&im.naturalWidth){const w=alt*im.naturalWidth/im.naturalHeight;if(yoki&&a.lado>0)g.scale(-1,1);g.drawImage(im,-w/2,-alt,w,alt)}
+  else{g.translate(0,-70);gatinho(g,a.c,t,2)}
+  g.restore();
+  // efeitos do golpe
+  g.save();g.translate(a.x+dx,CHAO-a.y);
+  if(a.golpe==="patada"||a.golpe==="chute"){const y=a.golpe==="chute"?-45:-88;g.strokeStyle="#fff";g.lineWidth=5;g.lineCap="round";for(let i=0;i<3;i++){g.beginPath();g.arc(a.lado*30,y+i*11,30,a.lado>0?-.8:Math.PI-.8,a.lado>0?.5:Math.PI+.5);g.stroke()}}
+  if(a.defende){g.strokeStyle="#8fe3ff";g.lineWidth=6;g.beginPath();g.arc(0,-70,66,a.lado>0?-1.2:Math.PI-1.2,a.lado>0?1.2:Math.PI+1.2);g.stroke()}
+  if(a.caido>.5&&!especialFinal){g.font="26px system-ui";g.textAlign="center";for(let i=0;i<3;i++){const q=t*4+i*2.1;g.fillText("⭐",-a.lado*80+Math.cos(q)*34,-55+Math.sin(q)*9)}}
+  g.restore()}
+ function barra(x,a,dir){g.fillStyle="#000a";g.fillRect(x,14,150,16);g.fillStyle=a.vida/a.max>.35?"#35d07f":"#ff4d5e";const w=146*a.vida/a.max;g.fillRect(dir?x+148-w:x+2,16,w,12);
+  g.fillStyle="#000a";g.fillRect(x,33,150,7);g.fillStyle=a.energia>=100?"#ffd166":"#5ec8ff";const e=148*a.energia/100;g.fillRect(dir?x+149-e:x+1,34,e,5);
+  g.fillStyle="#fff";g.font="bold 14px system-ui";g.textAlign=dir?"right":"left";g.fillText(a.nome,dir?x+150:x,56)}
+ function desenhar(t){
+  const ceu=g.createLinearGradient(0,0,0,400);ceu.addColorStop(0,"#050a24");ceu.addColorStop(.65,"#3a1f66");ceu.addColorStop(1,"#c2506a");g.fillStyle=ceu;g.fillRect(0,0,360,400);
+  g.fillStyle="#fff4c2";g.beginPath();g.arc(290,100,28,0,7);g.fill();
+  g.fillStyle="#fff";for(let i=0;i<30;i++)g.fillRect((i*97)%360,(i*53)%190+60,2,2);
+  g.fillStyle="#1a1038";for(let i=0;i<8;i++){const x=i*52-10,h=55+(i*37)%60;g.fillRect(x,CHAO-h-20,44,h+20);g.beginPath();g.moveTo(x-4,CHAO-h-20);g.lineTo(x+22,CHAO-h-44);g.lineTo(x+48,CHAO-h-20);g.fill()}
+  g.fillStyle="#ffd166";for(let i=0;i<22;i++)g.fillRect((i*71)%350+4,CHAO-18-(i*29)%60,6,8);
+  for(let i=0;i<13;i++){g.fillStyle=["#ff4d5e","#ffd166","#35d07f","#5ec8ff"][(i+(t*3|0))%4];g.beginPath();g.arc(i*30,72+Math.sin(i*1.2)*6,4,0,7);g.fill()}
+  g.fillStyle="#7a3f22";g.fillRect(0,CHAO,360,48);g.fillStyle="#9a5a32";for(let i=0;i<7;i++)g.fillRect(i*56,CHAO,52,8);
+  bicho(el_,t);bicho(eu,t);
+  g.textAlign="center";g.textBaseline="middle";
+  for(const p of tiros){g.save();g.translate(p.x,CHAO-p.y);g.shadowColor=p.cor;g.shadowBlur=18;g.strokeStyle=g.fillStyle=p.cor;
+   if(p.tipo==="haru"){g.lineWidth=4;for(let i=1;i<4;i++){g.beginPath();g.arc(-p.v/250*i*9,0,8+i*6,p.v>0?-1:2.14,p.v>0?1:4.14);g.stroke()}}
+   else{g.beginPath();g.arc(0,0,p.r,0,7);g.fill();g.strokeStyle="#ffffffaa";g.lineWidth=2;for(let i=0;i<3;i++){g.beginPath();g.arc(0,0,p.r*(.35+i*.22),t*9+i*2,t*9+i*2+2.2);g.stroke()}}
+   g.restore()}
+  for(const f of faiscas){f.t-=.016;g.font="bold "+(30+(1-f.t)*30|0)+"px system-ui";if(f.t>0)g.fillText("💥",f.x,f.y)}faiscas=faiscas.filter(f=>f.t>0);
+  if(especialFinal){const r=el_,x=r.x-r.lado*60;g.fillStyle="#3a6ad0";g.beginPath();g.roundRect?.(x-72,CHAO-48,144,48,18);g.fill();g.font="34px system-ui";g.fillStyle="#fff";for(let i=0;i<3;i++)g.fillText("💤",x+i*22-20,CHAO-80-i*30-Math.sin(t*3+i)*6)}
+  barra(12,eu,false);barra(198,el_,true);
+  g.textAlign="center";g.fillStyle="#fff";g.font="bold 18px system-ui";g.fillText(Math.max(0,Math.ceil(tempo)),180,24);
+  const faixa=(txt,y,tam=30,cor="#ffd166")=>{g.font="bold "+tam+"px system-ui";g.lineWidth=6;g.strokeStyle="#000";g.strokeText(txt,180,y,340);g.fillStyle=cor;g.fillText(txt,180,y,340)};
+  if(fase==="pronto"){faixa("Luta "+(n+1)+" de "+fila.length+": "+el_.nome,150,24,"#fff");faixa(relogio>.7?"Prontos?":"MIAU!",190,40)}
+  if(fase==="fim"){if(el_.caido){faixa(especialFinal?"💤 SONECA FINAL! 💤":"Nocaute!",150);if(!especialFinal)faixa("Toque em ✨ para a Soneca Final",186,17,"#fff")}else faixa(tempo<=0?"Tempo!":"Nocaute!",150)}
+  g.textBaseline="alphabetic"}
+ const botao=(txt,nome,aoTocar,larg="")=>{const b=el("button",{textContent:txt,ariaLabel:nome,style:"font-size:17px;padding:16px 2px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;"+larg});
+  b.onpointerdown=e=>{e.preventDefault();segura[nome]=true;aoTocar?.()};b.onpointerup=b.onpointercancel=b.onpointerleave=()=>{segura[nome]=false};b.oncontextmenu=e=>e.preventDefault();return b};
+ const golpe=tipo=>()=>{if(fase==="fim"&&tipo==="especial"&&el_.caido&&!especialFinal){especialFinal=true;relogio=3;som("miau")}else atacar(eu,tipo)};
+ const bEsp=botao("✨ Especial","especial",golpe("especial"));
+ const atualiza=()=>{const pode=eu.energia>=100||(fase==="fim"&&el_.caido>0);bEsp.style.background=pode?"#ffd166":"";bEsp.style.color=pode?"#111":""};
+ const controles=el("div",{style:"display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:8px"},
+  botao("👊 Patada","patada",golpe("patada")),botao("🦵 Chute","chute",golpe("chute")),bEsp,
+  botao("🛡️ Defesa","defesa"),botao("⤴️ Pulo","pulo",()=>pular(eu)),el("div",{style:"display:grid;grid-template-columns:1fr 1fr;gap:6px"},botao("◀","esq"),botao("▶","dir")));
+ cabeca("Seu especial: "+(GOLPES[meuId(cat)]?.[0]||"Patada Turbo")+". Acende quando a barrinha azul enche.",el("div",{},cv,controles));
+ const TECLA={ArrowLeft:"esq",ArrowRight:"dir",d:"defesa"};
+ onkeydown=e=>{if(!cv.isConnected)return;if(TECLA[e.key])segura[TECLA[e.key]]=true;if(e.key==="a")golpe("patada")();if(e.key==="s")golpe("chute")();if(e.key===" ")golpe("especial")();if(e.key==="ArrowUp")pular(eu)};
+ onkeyup=e=>{if(TECLA[e.key])segura[TECLA[e.key]]=false};
+ nova();laco(quadro)}
+EXTRAS.arena={nome:"🥊 Cat Kombat",titulo:"Cat Kombat 🥊",regra:"Vença os 5 gatos e depois o Yoki. Sem sangue: quem perde vê estrelinhas.",quem:"Quem vai lutar?",semFase:true,rodar:jogoArena};
+
 </script>
 <script>
 const TIPOS={vacina:"💉 Vacina",vermifugo:"🪱 Vermífugo/antipulgas",consulta:"🩺 Consulta",remedio:"💊 Remédio",peso:"⚖️ Peso"};
