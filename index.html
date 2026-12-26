@@ -919,13 +919,13 @@ function jogoLudo(c,n,fim){
   dadoFace(g,180,472,dado,54);g.fillStyle=LUDO.cor[vez];g.fillRect(130,506,100,6)});
 }
 
-// ---- Damas dos Gatos (regras brasileiras) ----
+// ---- Damas dos Gatos (peça comum só anda e come pra frente; só a dama volta) ----
 // tabuleiro: 64 casas; 1 e 2 são peças, 3 e 4 são damas (você é o 1, sobe)
 const dono=v=>v?(v%2?1:2):0;
 function jogadasDamas(b,lado){
  const D=[[-1,-1],[1,-1],[-1,1],[1,1]],dentro=(x,y)=>x>=0&&x<8&&y>=0&&y<8;
  const capturas=(t,i,dama,comidas,cam)=>{const out=[],x=i%8,y=i>>3;
-  for(const[dx,dy]of D){let a=x+dx,z=y+dy;if(dama)while(dentro(a,z)&&!t[z*8+a]){a+=dx;z+=dy}
+  for(const[dx,dy]of D){if(!dama&&dy!==(lado===1?-1:1))continue;let a=x+dx,z=y+dy;if(dama)while(dentro(a,z)&&!t[z*8+a]){a+=dx;z+=dy}
    if(!dentro(a,z))continue;const al=z*8+a;if(!t[al]||dono(t[al])===lado||comidas.includes(al))continue;
    let u=a+dx,w=z+dy;while(dentro(u,w)&&!t[w*8+u]){const d=w*8+u,nt=t.slice();nt[d]=nt[i];nt[i]=0;const mais=capturas(nt,d,dama,[...comidas,al],[...cam,d]);
     if(mais.length)out.push(...mais);else out.push({cam:[...cam,d],comidas:[...comidas,al]});if(!dama)break;u+=dx;w+=dy}}
@@ -950,7 +950,7 @@ function jogoDamas(c,n,fim){
  cv.onpointerdown=e=>{if(vez!==1||fimEm)return;const[x,y]=ponto(cv,e),i=Math.floor((y-70)/45)*8+Math.floor(x/45);if(i<0||i>63)return;
   const m=sel!==null&&minhas.find(m=>m.cam[0]===sel&&m.cam[m.cam.length-1]===i);if(m){jogar(m);return}
   if(minhas.some(m=>m.cam[0]===i)){sel=i;som("troca")}else if(dono(b[i])===1){som("erro")}};
- cabeca("Damas: você é o "+c.nome+" e joga de baixo para cima. Comer é obrigatório.",cv);
+ cabeca("Damas: você é o "+c.nome+" e joga de baixo para cima. Peça comum só anda e come pra frente; só a dama volta. Comer é obrigatório.",cv);
  cv._jogo={auto:()=>{if(vez===1&&!fimEm)jogar(minhas[0])}};
  laco((dt,t)=>{
   if(fimEm){fimEm-=dt;if(fimEm<=0){fim(venceu,venceu?"Ganhou de "+rival.nome+" nas damas":rival.nome+" levou essa partida");return false}}
@@ -965,7 +965,7 @@ function jogoDamas(c,n,fim){
 Object.assign(EXTRAS,{
  trilha:{nome:"🎲 Trilha dos Gatos",titulo:"Trilha dos Gatos 🎲",regra:"100 casas com petisco, vet, pepino e muita confusão.",quem:"Quem é você?",semFase:true,rodar:jogoTrilha},
  ludo:{nome:"🏠 Ludo dos Gatos",titulo:"Ludo dos Gatos 🏠",regra:"Tire 6 para sair da caminha, ande e leve seus 2 gatinhos para casa. Pare em cima de um rival para mandá-lo de volta.",quem:"Quem é você?",semFase:true,rodar:jogoLudo},
- damas:{nome:"♟️ Damas dos Gatos",titulo:"Damas dos Gatos ♟️",regra:"Ande na diagonal, coma pulando por cima e vire dama na última linha.",quem:"Quem é você?",rodar:jogoDamas}});
+ damas:{nome:"♟️ Damas dos Gatos",titulo:"Damas dos Gatos ♟️",regra:"Ande na diagonal pra frente, coma pulando por cima e vire dama na última linha. Só a dama volta.",quem:"Quem é você?",rodar:jogoDamas}});
 
 </script>
 <script>
