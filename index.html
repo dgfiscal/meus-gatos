@@ -1165,9 +1165,9 @@ function figurinha(n){const c=figGato(n),cv=el("canvas",{width:200,height:260,st
  const q=g.createLinearGradient(0,0,0,260);(c?F.ceu:["#222","#333","#444"]).forEach((k,i)=>q.addColorStop(i/2,k));g.fillStyle=q;g.fillRect(0,0,200,260);g.textAlign="center";g.textBaseline="middle";
  if(c){g.fillStyle=F.neve[0];g.fillRect(0,190,200,70);g.font="56px system-ui";g.fillText(COPAS[n].split(" ").pop(),158,46);g.save();g.translate(100,160);gatinho(g,c,0,2.3,true);g.restore()}else{g.fillStyle="#888";g.font="bold 90px system-ui";g.fillText("?",100,120)}
  g.fillStyle="#000a";g.fillRect(0,214,200,46);g.fillStyle="#ffd166";g.font="bold 19px system-ui";g.fillText("Copa "+COPAS[n],100,229,190);g.fillStyle="#fff";g.font="15px system-ui";g.fillText(c?c.nome:"ainda trancada",100,249,190);return cv}
-function telaAlbum(){const tem=COPAS.filter((_,i)=>i!==19&&figGato(i)).length;
- app.replaceChildren(el("button",{textContent:"← Jogos",onclick:()=>{passo=1;telaJogo();scrollTo(0,0)}}),el("div",{className:"topo"},el("h1",{textContent:"Álbum 📒"}),el("div",{textContent:tem+" de "+(COPAS.length-1)+" figurinhas. Termine uma copa entre os 3 para ganhar a dela."})),
-  el("div",{style:"display:grid;grid-template-columns:repeat(3,1fr);gap:8px"},...COPAS.map((_,i)=>i).filter(i=>i!==19).map(i=>figurinha(i))));scrollTo(0,0)}
+function telaAlbum(){const tem=COPAS.filter((_,i)=>!SUMIDAS.includes(i)&&figGato(i)).length;
+ app.replaceChildren(el("button",{textContent:"← Jogos",onclick:()=>{passo=1;telaJogo();scrollTo(0,0)}}),el("div",{className:"topo"},el("h1",{textContent:"Álbum 📒"}),el("div",{textContent:tem+" de "+(COPAS.length-SUMIDAS.length)+" figurinhas. Termine uma copa entre os 3 para ganhar a dela."})),
+  el("div",{style:"display:grid;grid-template-columns:repeat(3,1fr);gap:8px"},...COPAS.map((_,i)=>i).filter(i=>!SUMIDAS.includes(i)).map(i=>figurinha(i))));scrollTo(0,0)}
 function telaJogo(){
  if(jogando)return;
  if(passo===1)return telaMenu();
@@ -1183,8 +1183,8 @@ function telaJogo(){
   corrida&&el("h2",{textContent:"Escolha a pista"}),
    corrida&&el("div",{style:"display:grid;grid-template-columns:1fr 1fr;gap:8px"},...PROVAS(copa.n).map(x=>FASES[x]).map((f,i)=>el("button",{className:provaEscolhida()===i?"pri":"",disabled:i>=abertas(copa.n),textContent:(i>=abertas(copa.n)?"🔒 ":(i+1)+". ")+f.nome,onclick:()=>{pistaSel=i;telaJogo()}}))),
   corrida&&el("p",{className:"mut",style:"text-align:center",textContent:"Chegue entre os 3 primeiros para abrir a próxima pista."}),
-  corrida&&el("h2",{textContent:copa.n===6?"Aqui é de submarino 🤿":copa.n===18?"Aqui é de avião ✈️":"Carro ou moto?"}),
-  corrida&&copa.n!==6&&copa.n!==18&&el("div",{className:"row",style:"justify-content:center"},...[["carro","🏎️ Carro"],["moto","🏍️ Moto"]].map(([v,r])=>el("button",{className:le("veiculo")===v?"pri":"",style:"flex:1",textContent:r,onclick:()=>{guarda("veiculo",v);telaJogo()}}))),
+  corrida&&el("h2",{textContent:FASES[PROVAS(copa.n)[provaEscolhida()]].tema==="mar"?"Aqui é de submarino 🤿":FASES[PROVAS(copa.n)[provaEscolhida()]].tema==="ceu"?"Aqui é de avião ✈️":"Carro ou moto?"}),
+  corrida&&FASES[PROVAS(copa.n)[provaEscolhida()]].tema!=="mar"&&FASES[PROVAS(copa.n)[provaEscolhida()]].tema!=="ceu"&&el("div",{className:"row",style:"justify-content:center"},...[["carro","🏎️ Carro"],["moto","🏍️ Moto"]].map(([v,r])=>el("button",{className:le("veiculo")===v?"pri":"",style:"flex:1",textContent:r,onclick:()=>{guarda("veiculo",v);telaJogo()}}))),
   corrida&&el("button",{style:"display:block;width:100%;margin-top:10px",textContent:le("fantasma")===false?"👻 Fantasma do recorde: desligado":"👻 Fantasma do recorde: ligado",onclick:()=>{guarda("fantasma",le("fantasma")===false);telaJogo()}}),
   el("h2",{textContent:corrida?"Qual você vai controlar?":"Quem vai caçar?"}),
   el("div",{className:"grade"},...cats.map(c=>{const cv=el("canvas",{width:110,height:110});const g=cv.getContext("2d");g.translate(52,58);gatinho(g,c,0);return el("button",{className:"card",onclick:()=>corrida?comecar(c):jogar(c)},cv,el("b",{textContent:c.nome}),el("div",{className:"mut",textContent:(corrida?"troféus: ":"recorde: ")+val(c)}))})),
@@ -1220,15 +1220,17 @@ const FASES=[
 const POLO=20;
 FASES.forEach((f,i)=>f.rival=Math.round(192+i*2.4));
 const TINTA=["#e5384b","#ffb703","#2fbf71","#3a86ff","#b15cff","#ff6fb5","#00c2c7"];
-const COPAS=["Estrela ⭐","Aurora 🌌","Sino 🔔","Rena 🦌","Noel 🎅","Polo 🐻‍❄️","Mar 🐙","Doces 🍭","Espaço 🚀","Bagunça 🧶","Telhados 🌙","Japão 🌸","Brasil 🎉","Safári 🦁","Egito 🐫","Paris 🥐","Halloween e Terror 🎃","Parque 🎢","Aviação ✈️","Terror 🧛","Folclore 1 🌪️","Expedição 🧭","Passeio 🍕","Túnel do Tempo ⏳","Folclore 2 🔥","Folclore 3 🌕"],PONTOS=[10,8,6,4,3,2,1];
+const COPAS=["Estrela ⭐","Aurora 🌌","Sino 🔔","Rena 🦌","Noel 🎅","Polo 🐻‍❄️","Aventura 🚀","Doces 🍭","Espaço 🚀","Casa dos Gatos 🏠","Telhados 🌙","Japão 🌸","Brasil 🎉","Safári 🦁","Egito 🐫","Paris 🥐","Halloween e Terror 🎃","Parque 🎢","Aviação ✈️","Terror 🧛","Folclore 🌪️","Expedição 🧭","Passeio 🍕","Túnel do Tempo ⏳","Folclore 2 🔥","Folclore 3 🌕"],PONTOS=[10,8,6,4,3,2,1];
 let copa={n:0,prova:0,pts:{}};
 // pista escolhida, andamento da copa e veículo ficam guardados no aparelho
 let pistaSel=null;
 const guarda=(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}},le=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 const andamento=n=>le("andando_"+n),veiculoDe=c=>le("veiculo")||((c.nome||"").trim().toLowerCase()==="tinhoso"?"moto":"carro");
-const GRUPOS=[["🎄 Festival de Natal",[0,1,2,3,4,5]],["🌍 Copa do Mundo",[11,12,13,14,15]],["🚀 Aventura",[6,7,8,17,18,21,22,23]],["🎃 Halloween e Terror",[16]],["🌪️ Folclore",[20,24,25]],["🏠 Casa dos Gatos",[9,10]]];
-const PROVAS=n=>n===16?[64,65,66,67,76,77,78,79]:[0,1,2,3].map(i=>n*4+i);
-const abertas=n=>{const c=recs.copa||0,ja=n===16?(c>19?8:c>16?5:(recs.pistas19||0)>1?4+recs.pistas19:0):n<c?4:0;return Math.min(PROVAS(n).length,Math.max(1,recs["pistas"+n]||0,ja,(andamento(n)?.prova||0)+1))};
+const GRUPOS=[["🎄 Festival de Natal",[0,1,2,3,4,5]],["🌍 Copa do Mundo",[11,12,13,14,15]],["🚀 Aventura",[6]],["🎃 Halloween e Terror",[16]],["🌪️ Folclore",[20]],["🏠 Casa dos Gatos",[9]]];
+// copas juntadas: a primeira da lista leva as pistas das outras
+const JUNTAS={6:[6,7,8,17,18,21,22,23],9:[9,10],20:[20,24,25]},SUMIDAS=[19,...Object.values(JUNTAS).flatMap(l=>l.slice(1))];
+const PROVAS=n=>n===16?[64,65,66,67,76,77,78,79]:(JUNTAS[n]||[n]).flatMap(k=>[0,1,2,3].map(i=>k*4+i));
+const abertas=n=>{const c=recs.copa||0,ganhas=k=>k<c?4:Math.min(4,recs["pistas"+k]||0),ja=n===16?(c>19?8:c>16?5:(recs.pistas19||0)>1?4+recs.pistas19:0):(JUNTAS[n]||[n]).reduce((t,k)=>t+ganhas(k),0);return Math.min(PROVAS(n).length,Math.max(1,recs["pistas"+n]||0,ja,(andamento(n)?.prova||0)+1))};
 const provaEscolhida=()=>Math.min(abertas(copa.n)-1,pistaSel??andamento(copa.n)?.prova??0);
 function comecar(c){const prova=provaEscolhida(),a=andamento(copa.n);copa={n:copa.n,prova,pts:a&&a.cat===c.id&&a.prova===prova?{...a.pts}:{}};pistaSel=null;fase=PROVAS(copa.n)[prova];correr(c)}
 let fase=0;
