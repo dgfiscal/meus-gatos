@@ -216,9 +216,14 @@ const liberada=m=>Math.min(19,recs["nivel_"+m]||0);
 const alvos=m=>m==="procura"?cats.filter(k=>k.id!=="tinhoso"):cats;
 function telaExtra(){
  const m=modo,J=EXTRAS[m],max=liberada(m),n=Math.min(nivelSel[m]??max,max);
- if(J.semFase){app.replaceChildren(el("div",{className:"topo"},el("h1",{textContent:J.titulo}),el("div",{textContent:J.regra})),abas(),el("h2",{textContent:J.quem}),
+ if(J.pessoas&&comGente){const[min,maxP]=J.pessoas;escolhidos=escolhidos.filter(k=>cats.includes(k)).slice(0,maxP);
+  app.replaceChildren(el("div",{className:"topo"},el("h1",{textContent:J.titulo}),el("div",{textContent:J.regra})),abas(),quemJoga(),
+   el("h2",{textContent:min===maxP?"Escolham 2 gatinhos":"Cada pessoa escolhe um gatinho ("+min+" a "+maxP+")"}),
+   el("div",{className:"grade"},...cats.map(c=>{const i=escolhidos.indexOf(c),cv=el("canvas",{width:110,height:110}),g=cv.getContext("2d");g.translate(52,58);gatinho(g,c,0);return el("button",{className:"card",style:i<0?"":"border-color:#35d07f;border-width:4px;background:#1d5a3a",onclick:()=>{if(i<0){if(escolhidos.length<maxP)escolhidos.push(c)}else escolhidos.splice(i,1);telaExtra()}},cv,el("b",{textContent:(i<0?"":"Jogador "+(i+1)+": ")+c.nome}))})),
+   el("div",{className:"row",style:"justify-content:center;margin-top:14px"},el("button",{className:"pri",style:"font-size:20px;padding:14px 40px",textContent:"Começar ▶",disabled:escolhidos.length<min,onclick:()=>iniciar(m,escolhidos[0],0,[...escolhidos])})));return}
+ if(J.semFase){app.replaceChildren(el("div",{className:"topo"},el("h1",{textContent:J.titulo}),el("div",{textContent:J.regra})),abas(),...(J.pessoas?[quemJoga()]:[]),el("h2",{textContent:J.quem}),
   el("div",{className:"grade"},...cats.map(c=>{const cv=el("canvas",{width:110,height:110}),g=cv.getContext("2d");g.translate(52,58);gatinho(g,c,0);return el("button",{className:"card",onclick:()=>iniciar(m,c,0)},cv,el("b",{textContent:c.nome}))})));return}
- app.replaceChildren(el("div",{className:"topo"},el("h1",{textContent:J.titulo}),el("div",{textContent:J.regra})),abas(),
+ app.replaceChildren(el("div",{className:"topo"},el("h1",{textContent:J.titulo}),el("div",{textContent:J.regra})),abas(),...(J.pessoas?[quemJoga()]:[]),
   el("h2",{textContent:"Fase "+(n+1)+" de 20"}),
   el("div",{style:"display:grid;grid-template-columns:repeat(5,1fr);gap:6px"},...Array.from({length:20},(_,i)=>el("button",{className:i===n?"pri":"",disabled:i>max,textContent:i>max?"🔒":i+1,onclick:()=>{const l=alvos(m),c=J.semGato?sorteio():l.find(k=>k.id===gatoSel)||l[0];if(c)iniciar(m,c,i)}}))),
   ...(J.semGato?[el("div",{className:"row",style:"justify-content:center;margin-top:18px"},el("button",{className:"pri",style:"font-size:20px;padding:14px 40px",textContent:"Jogar fase "+(n+1)+" ▶",onclick:()=>iniciar(m,sorteio(),n)}))]:[
@@ -226,8 +231,10 @@ function telaExtra(){
   el("h2",{textContent:J.quem}),
   el("div",{className:"grade"},...alvos(m).map(c=>{const cv=el("canvas",{width:110,height:110}),g=cv.getContext("2d");g.translate(52,58);gatinho(g,c,0);return el("button",{className:"card",onclick:()=>iniciar(m,c,n)},cv,el("b",{textContent:c.nome}))}))]));
 }
+let comGente=false,escolhidos=[],mesa=null; // mesa = gatos das pessoas que estão jogando juntas
+const quemJoga=()=>el("div",{style:"display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0"},...[[false,"🤖 Contra o robô"],[true,"👯 Com pessoas"]].map(([v,r])=>el("button",{className:comGente===v?"pri":"",textContent:r,onclick:()=>{comGente=v;telaExtra()}})));
 const sorteio=()=>cats[Math.random()*cats.length|0];
-function iniciar(m,c,n){parar();gatoSel=c.id;jogando=true;nivelSel[m]=n;scrollTo(0,0);EXTRAS[m].rodar(c,n,(venceu,msg)=>fimFase(m,c,n,venceu,msg))}
+function iniciar(m,c,n,gente){parar();mesa=gente||null;gatoSel=c.id;jogando=true;nivelSel[m]=n;scrollTo(0,0);EXTRAS[m].rodar(c,n,(venceu,msg)=>fimFase(m,c,n,venceu,msg))}
 const cabeca=(texto,area)=>app.replaceChildren(el("button",{textContent:"← Sair",onclick:()=>{parar();telaJogo()}}),el("p",{className:"mut",textContent:texto}),area);
 const tela=()=>el("canvas",{width:360,height:520,style:"width:100%;max-height:68vh;object-fit:contain;touch-action:none;background:var(--card);border:2px solid var(--line);border-radius:22px"});
 function ponto(cv,e){const r=cv.getBoundingClientRect(),k=Math.min(r.width/360,r.height/520);return[(e.clientX-r.left-(r.width-360*k)/2)/k,(e.clientY-r.top-(r.height-520*k)/2)/k]}
@@ -236,6 +243,7 @@ function fimFase(m,c,n,venceu,msg){
  som(venceu?"vitoria":"derrota");
  cancelAnimationFrame(raf); // jogando continua true até sair desta tela
  const aviso=el("p",{className:"mut"});
+ if(mesa){const gente=mesa,campeao=venceu||null;app.replaceChildren(...[el("div",{className:"topo"},el("h1",{textContent:campeao?"🏆 "+campeao.nome+" ganhou!":"Empate! 🤝"}),el("div",{textContent:msg})),campeao&&avatar(campeao,"big"),el("div",{className:"row",style:"justify-content:center;margin-top:12px"},el("button",{className:"pri",textContent:"Jogar de novo",onclick:()=>iniciar(m,c,0,gente)}),el("button",{textContent:"Voltar",onclick:()=>{parar();telaJogo()}}))].filter(Boolean));scrollTo(0,0);return}
  if(EXTRAS[m].semFase){app.replaceChildren(el("div",{className:"topo"},el("h1",{textContent:venceu?"🏆 Você ganhou!":"Quase! 😿"}),el("div",{textContent:msg})),avatar(c,"big"),el("div",{className:"row",style:"justify-content:center;margin-top:12px"},el("button",{className:"pri",textContent:"Jogar de novo",onclick:()=>iniciar(m,c,0)}),el("button",{textContent:"Voltar",onclick:()=>{parar();telaJogo()}})));scrollTo(0,0);return}
  if(venceu&&n<19&&n+1>(recs["nivel_"+m]||0)){recs["nivel_"+m]=n+1;db.collection("recordes").doc("nivel_"+m).set({pts:n+1}).catch(()=>aviso.textContent="Não consegui salvar o progresso.")}
  if(venceu&&n<19)nivelSel[m]=n+1;
@@ -840,7 +848,9 @@ function dadoFace(g,x,y,v,t){g.fillStyle="#fff";g.beginPath();g.roundRect(x-t/2,
  const p=t*.27,pos={1:[[0,0]],2:[[-1,-1],[1,1]],3:[[-1,-1],[0,0],[1,1]],4:[[-1,-1],[1,-1],[-1,1],[1,1]],5:[[-1,-1],[1,-1],[0,0],[-1,1],[1,1]],6:[[-1,-1],[1,-1],[-1,0],[1,0],[-1,1],[1,1]]}[v]||[];
  for(const[a,b]of pos){g.beginPath();g.arc(x+a*p,y+b*p,t*.085,0,7);g.fill()}}
 function carinhaEm(g,k,x,y,e){g.save();g.translate(x,y);gatinho(g,k,0,e,true);g.restore()}
-const adversarios=(c,q)=>[c,...cats.filter(k=>k.id!==c.id).sort(()=>Math.random()-.5).slice(0,q)];
+const adversarios=(c,q)=>mesa?[...mesa]:[c,...cats.filter(k=>k.id!==c.id).sort(()=>Math.random()-.5).slice(0,q)];
+const pessoa=v=>mesa?true:v===0; // o assento v é de uma pessoa?
+const suaVez=k=>mesa?"Vez de "+k.nome+": toque no dado":"Sua vez! Toque no dado";
 
 // ---- Trilha dos Gatos: 100 casas ----
 const TRILHA={4:["🍗","Ganhou petisco! Avança 4",4],9:["🤢","Comeu coisa errada: fica 1 rodada sem jogar",0,1],13:["🏥","Vá ao vet! Volta para a casa 5 e perde 1 rodada",5,1,1],17:["📦","Achou uma caixa e entrou. Jogue de novo!",0,0,0,1],
@@ -850,22 +860,22 @@ const TRILHA={4:["🍗","Ganhou petisco! Avança 4",4],9:["🤢","Comeu coisa er
  83:["🦋","Correu atrás da borboleta. Avança 4",4],88:["🏥","Comeu fita! Vá ao vet na casa 75 e perde 1 rodada",75,1,1],93:["🧹","O aspirador! Volta 9",-9],96:["🤢","Exagerou no sachê: fica 1 rodada",0,1]};
 function jogoTrilha(c,n,fim){
  const cv=tela(),g=cv.getContext("2d"),jog=adversarios(c,3).map(k=>({k,casa:0,mostra:0,preso:0}));
- let vez=0,dado=6,fase="espera",tempo=0,passos=0,texto="Toque para jogar o dado",extra=false;
+ let vez=0,dado=6,fase="espera",tempo=0,passos=0,texto=mesa?suaVez(jog[0].k):"Toque para jogar o dado",extra=false;
  const xy=i=>{const k=Math.max(0,i-1),l=Math.floor(k/10),col=l%2?9-k%10:k%10;return[18+col*36,378-l*36]};
  const rolar=()=>{fase="rolando";tempo=.6;som("dado")};
- cv.onpointerdown=()=>{if(fase==="espera"&&vez===0)rolar()};
+ cv.onpointerdown=()=>{if(fase==="espera"&&pessoa(vez))rolar()};
  const proximo=()=>{if(extra){extra=false}else vez=(vez+1)%jog.length;const j=jog[vez];
   if(j.preso){j.preso--;texto=j.k.nome+" está de molho nesta rodada 😿";fase="pausa";tempo=1.2;return}
-  fase="espera";tempo=.7;texto=vez===0?"Sua vez! Toque no dado":"Vez de "+j.k.nome};
- cabeca("Trilha de 100 casas: você é o "+c.nome+". Chegue primeiro no 100.",cv);
+  fase="espera";tempo=.7;texto=pessoa(vez)?suaVez(j.k):"Vez de "+j.k.nome};
+ cabeca(mesa?"Trilha de 100 casas. Passem o celular: cada um toca no dado na sua vez.":"Trilha de 100 casas: você é o "+c.nome+". Chegue primeiro no 100.",cv);
  cv._jogo={jog,rolar:()=>cv.onpointerdown()};
  laco((dt,t)=>{
   const j=jog[vez];tempo-=dt;
-  if(fase==="espera"&&vez&&tempo<=0)rolar();
+  if(fase==="espera"&&!pessoa(vez)&&tempo<=0)rolar();
   else if(fase==="rolando"){dado=1+Math.random()*6|0;if(tempo<=0){passos=Math.min(dado,100-j.casa);fase="andando";tempo=.25;texto=j.k.nome+" tirou "+dado}}
   else if(fase==="andando"&&tempo<=0){if(passos>0){j.casa++;passos--;tempo=.2;som("toque")}else if(j.casa>=100){fase="fim";tempo=1.4;texto="🏆 "+j.k.nome+" chegou no 100!"}else{const ev=TRILHA[j.casa];if(ev){const[ic,msg,v,p,vet,denovo]=ev;texto=ic+" "+msg;fase="evento";tempo=2.2;som(vet||v<0||p?"erro":"miau");if(vet)j.casa=v;else j.casa=Math.max(1,Math.min(100,j.casa+v));if(p)j.preso=p;extra=!!denovo}else{fase="pausa";tempo=.5}}}
   else if((fase==="evento"||fase==="pausa")&&tempo<=0){if(j.casa>=100){fase="fim";tempo=1.2;texto="🏆 "+j.k.nome+" chegou no 100!"}else proximo()}
-  else if(fase==="fim"&&tempo<=0){fim(vez===0,vez===0?"Você chegou primeiro na casa 100":j.k.nome+" chegou antes. Você parou na casa "+jog[0].casa);return false}
+  else if(fase==="fim"&&tempo<=0){mesa?fim(j.k,j.k.nome+" chegou primeiro na casa 100"):fim(vez===0,vez===0?"Você chegou primeiro na casa 100":j.k.nome+" chegou antes. Você parou na casa "+jog[0].casa);return false}
   g.fillStyle="#1a1030";g.fillRect(0,0,360,520);g.textAlign="center";g.textBaseline="middle";
   for(let i=1;i<=100;i++){const[x,y]=xy(i),ev=TRILHA[i];g.fillStyle=i===100?"#ffd166":ev?(ev[4]?"#e05a6a":ev[3]||ev[2]<0?"#8a4fb0":"#2fa66a"):(i%2?"#f3e6cf":"#e6d3ae");g.beginPath();g.roundRect(x-17,y-17,34,34,6);g.fill();
    g.fillStyle="#4a3a28";g.font="9px system-ui";g.fillText(i,x,y-11);if(ev||i===100){g.font="17px system-ui";g.fillStyle="#000";g.fillText(i===100?"🏠":ev[0],x,y+4)}}
@@ -882,41 +892,41 @@ const LUDO=(()=>{const P=[];const add=(...a)=>P.push(a);
  return{P,cor:["#e0434f","#2fa66a","#f0b429","#3a7bd5"],saida:[0,13,26,39],
   casa:[[1,2,3,4,5].map(x=>[x,7]),[1,2,3,4,5].map(y=>[7,y]),[13,12,11,10,9].map(x=>[x,7]),[13,12,11,10,9].map(y=>[7,y])],base:[[0,0],[9,0],[9,9],[0,9]],seguras:[0,8,13,21,26,34,39,47]}})();
 function jogoLudo(c,n,fim){
- const cv=tela(),g=cv.getContext("2d"),jog=adversarios(c,3).map((k,i)=>({k,i,p:[-1,-1]}));
+ const cv=tela(),g=cv.getContext("2d"),jog=adversarios(c,3).map((k,x,l)=>({k,i:l.length===2?x*2:x,p:[-1,-1]}));
  // posição: -1 na caminha, 0..50 na pista, 51..55 corredor, 56 chegou
- let vez=0,dado=6,fase="espera",tempo=.3,texto="Toque no dado. Só sai da caminha com 6.",podem=[];
+ let vez=0,dado=6,fase="espera",tempo=.3,texto=mesa?suaVez(jog[0].k):"Toque no dado. Só sai da caminha com 6.",podem=[];
  const C=24,onde=(j,v,m)=>{if(v<0){const[bx,by]=LUDO.base[j.i];return[(bx+2+m*2)*C,(by+3)*C]}if(v>=56)return[(7.5+[-.8,0,.8,0][j.i])*C,(7.5+[0,-.8,0,.8][j.i])*C];
   const[x,y]=v>50?LUDO.casa[j.i][v-51]:LUDO.P[(LUDO.saida[j.i]+v)%52];return[x*C+C/2,y*C+C/2]};
  const validas=j=>j.p.map((v,m)=>v<0?(dado===6?m:-1):v<56&&v+dado<=56?m:-1).filter(m=>m>=0);
- const passar=()=>{if(dado!==6)vez=(vez+1)%4;fase="espera";tempo=.6;texto=vez===0?"Sua vez! Toque no dado":"Vez de "+jog[vez].k.nome+(dado===6?" de novo":"")};
+ const passar=()=>{if(dado!==6)vez=(vez+1)%jog.length;fase="espera";tempo=.6;texto=pessoa(vez)?suaVez(jog[vez].k)+(dado===6?" de novo":""):"Vez de "+jog[vez].k.nome+(dado===6?" de novo":"")};
  const mover=m=>{const j=jog[vez];j.p[m]=j.p[m]<0?0:j.p[m]+dado;som("toque");const v=j.p[m];texto=j.k.nome+" andou";
   if(v<=50){const i=(LUDO.saida[j.i]+v)%52;if(!LUDO.seguras.includes(i))for(const o of jog)if(o!==j)o.p.forEach((w,q)=>{if(w>=0&&w<=50&&(LUDO.saida[o.i]+w)%52===i){o.p[q]=-1;texto="💥 "+j.k.nome+" mandou "+o.k.nome+" pra caminha!";som("fssst")}})}
   if(v===56){texto="🎉 "+j.k.nome+" chegou em casa!";som("miau")}
   if(j.p.every(x=>x>=56)){fase="fim";tempo=1.4;texto="🏆 "+j.k.nome+" venceu!";return}
   fase="pausa";tempo=.9};
  const escolher=()=>{const j=jog[vez];podem=validas(j);if(!podem.length){texto=j.k.nome+" tirou "+dado+" e não pode andar";fase="pausa";tempo=.9;return}
-  if(vez===0){if(podem.length===1||podem.every(m=>j.p[m]===j.p[podem[0]]))mover(podem[0]);else{fase="escolha";texto="Tirou "+dado+": toque no gatinho que vai andar"}return}
+  if(pessoa(vez)){if(podem.length===1||podem.every(m=>j.p[m]===j.p[podem[0]]))mover(podem[0]);else{fase="escolha";texto="Tirou "+dado+": toque no gatinho que vai andar"}return}
   // o computador prefere derrubar, chegar, sair e avançar o mais adiantado
   const nota=m=>{const v=j.p[m]<0?0:j.p[m]+dado,i=(LUDO.saida[j.i]+v)%52;let s=v;if(v===56)s+=200;if(j.p[m]<0)s+=80;if(v<=50&&jog.some(o=>o!==j&&o.p.some(w=>w>=0&&w<=50&&(LUDO.saida[o.i]+w)%52===i))&&!LUDO.seguras.includes(i))s+=150;return s};
   mover(podem.sort((a,b)=>nota(b)-nota(a))[0])};
  const rolar=()=>{fase="rolando";tempo=.55;som("dado")};
- cv.onpointerdown=e=>{if(vez!==0)return;if(fase==="espera")rolar();else if(fase==="escolha"){const[x,y]=ponto(cv,e);let best=null,d=40;for(const m of podem){const[a,b]=onde(jog[0],jog[0].p[m],m),q=Math.hypot(a-x,b+40-y);if(q<d){d=q;best=m}}if(best!==null)mover(best)}};
+ cv.onpointerdown=e=>{if(!pessoa(vez))return;if(fase==="espera")rolar();else if(fase==="escolha"){const[x,y]=ponto(cv,e);let best=null,d=40;for(const m of podem){const[a,b]=onde(jog[vez],jog[vez].p[m],m),q=Math.hypot(a-x,b+40-y);if(q<d){d=q;best=m}}if(best!==null)mover(best)}};
  cabeca("Ludo: tire 6 para sair, ande com o dado e leve seus 2 gatinhos ao centro. Cair em cima de outro manda ele de volta (menos nas casas ⭐).",cv);
  cv._jogo={jog,auto:()=>{if(fase==="escolha")mover(podem[0]);else cv.onpointerdown({clientX:0,clientY:0})}};
  laco((dt,t)=>{
   tempo-=dt;
-  if(fase==="espera"&&vez&&tempo<=0)rolar();else if(fase==="rolando"){dado=1+Math.random()*6|0;if(tempo<=0)escolher()}else if(fase==="pausa"&&tempo<=0)passar();
-  else if(fase==="fim"&&tempo<=0){fim(vez===0,jog[vez].k.nome+" levou os dois gatinhos para casa");return false}
+  if(fase==="espera"&&!pessoa(vez)&&tempo<=0)rolar();else if(fase==="rolando"){dado=1+Math.random()*6|0;if(tempo<=0)escolher()}else if(fase==="pausa"&&tempo<=0)passar();
+  else if(fase==="fim"&&tempo<=0){fim(mesa?jog[vez].k:vez===0,jog[vez].k.nome+" levou os dois gatinhos para casa");return false}
   g.fillStyle="#1a1030";g.fillRect(0,0,360,520);g.save();g.translate(0,40);
   g.fillStyle="#f3e6cf";g.fillRect(0,0,360,360);
-  LUDO.base.forEach(([x,y],i)=>{g.fillStyle=LUDO.cor[i];g.fillRect(x*C,y*C,6*C,6*C);g.fillStyle="#fff";g.beginPath();g.roundRect(x*C+18,y*C+30,6*C-36,6*C-60,18);g.fill();g.fillStyle=LUDO.cor[i];g.font="bold 13px system-ui";g.textAlign="center";g.textBaseline="middle";g.fillText(jog[i].k.nome+(i?"":" (você)"),(x+3)*C,y*C+16)});
+  LUDO.base.forEach(([x,y],i)=>{g.fillStyle=LUDO.cor[i];g.fillRect(x*C,y*C,6*C,6*C);g.fillStyle="#fff";g.beginPath();g.roundRect(x*C+18,y*C+30,6*C-36,6*C-60,18);g.fill();g.fillStyle=LUDO.cor[i];g.font="bold 13px system-ui";g.textAlign="center";g.textBaseline="middle";const q=jog.find(j=>j.i===i);if(q)g.fillText(q.k.nome+(i||mesa?"":" (você)"),(x+3)*C,y*C+16)});
   const casa=(x,y,cor)=>{g.fillStyle=cor;g.fillRect(x*C+1,y*C+1,C-2,C-2);g.strokeStyle="#0003";g.strokeRect(x*C+1,y*C+1,C-2,C-2)};
   LUDO.P.forEach(([x,y],i)=>{const s=LUDO.saida.indexOf(i);casa(x,y,s>=0?LUDO.cor[s]:"#fff");if(LUDO.seguras.includes(i)){g.font="13px system-ui";g.textAlign="center";g.textBaseline="middle";g.fillStyle="#000";g.fillText("⭐",x*C+12,y*C+12)}});
   LUDO.casa.forEach((l,i)=>l.forEach(([x,y])=>casa(x,y,LUDO.cor[i])));g.fillStyle="#6b4a2a";g.fillRect(6*C,6*C,3*C,3*C);g.font="34px system-ui";g.textAlign="center";g.textBaseline="middle";g.fillStyle="#000";g.fillText("🏠",7.5*C,7.5*C);
-  for(const j of jog)j.p.forEach((v,m)=>{let[x,y]=onde(j,v,m);if(m&&v===j.p[0]&&v>=0){x+=6;y-=5}const pode=j===jog[0]&&fase==="escolha"&&podem.includes(m);g.fillStyle=LUDO.cor[j.i];g.beginPath();g.arc(x,y,pode?14+Math.sin(t*9)*2:11,0,7);g.fill();g.lineWidth=2;g.strokeStyle=pode?"#000":"#fff";g.stroke();carinhaEm(g,j.k,x,y-2,.42)});
+  for(const j of jog)j.p.forEach((v,m)=>{let[x,y]=onde(j,v,m);if(m&&v===j.p[0]&&v>=0){x+=6;y-=5}const pode=j===jog[vez]&&fase==="escolha"&&podem.includes(m);g.fillStyle=LUDO.cor[j.i];g.beginPath();g.arc(x,y,pode?14+Math.sin(t*9)*2:11,0,7);g.fill();g.lineWidth=2;g.strokeStyle=pode?"#000":"#fff";g.stroke();carinhaEm(g,j.k,x,y-2,.42)});
   g.restore();
   g.fillStyle="#fff";g.font="bold 15px system-ui";g.textAlign="center";g.textBaseline="middle";g.fillText(texto,180,420,350);
-  dadoFace(g,180,472,dado,54);g.fillStyle=LUDO.cor[vez];g.fillRect(130,506,100,6)});
+  dadoFace(g,180,472,dado,54);g.fillStyle=LUDO.cor[jog[vez].i];g.fillRect(130,506,100,6)});
 }
 
 // ---- Damas dos Gatos (peça comum só anda e come pra frente; só a dama volta) ----
@@ -941,31 +951,31 @@ function notaDamas(b,lado,prof,a,z){const ms=jogadasDamas(b,lado);if(!ms.length)
  if(!prof&&!ms[0].comidas.length){let s=0;for(let i=0;i<64;i++){const v=b[i];if(!v)continue;const peso=v>2?30:10+(v===1?7-(i>>3):i>>3)*.3;s+=dono(v)===lado?peso:-peso}return s}
  for(const m of ms){const s=-notaDamas(aplicaDamas(b,m),3-lado,Math.max(0,prof-1),-z,-a);if(s>a)a=s;if(a>=z)break}return a}
 function jogoDamas(c,n,fim){
- const cv=tela(),g=cv.getContext("2d"),rival=adversarios(c,1)[1],prof=Math.min(5,1+(n>>1));
+ const cv=tela(),g=cv.getContext("2d"),rival=adversarios(c,1)[1],humano=v=>!!mesa||v===1,prof=Math.min(5,1+(n>>1));
  let b=Array.from({length:64},(_,i)=>{const y=i>>3;return(i%8+y)%2?y<3?2:y>4?1:0:0}),sel=null,vez=1,tempo=0,fimEm=0,venceu=false,quietas=0,ultimo=[];
  let minhas=jogadasDamas(b,1);
  const jogar=m=>{const era=b[m.cam[0]];quietas=m.comidas.length||era<3?0:quietas+1;b=aplicaDamas(b,m);ultimo=m.cam;som(m.comidas.length?"fssst":"toque");vez=3-vez;sel=null;tempo=.8;
-  const prox=jogadasDamas(b,vez);if(vez===1)minhas=prox;
-  if(!prox.length||quietas>=40){fimEm=1.2;const meu=b.filter(v=>dono(v)===1).length,dele=b.filter(v=>dono(v)===2).length;venceu=!prox.length?vez===2:meu>dele}};
- cv.onpointerdown=e=>{if(vez!==1||fimEm)return;const[x,y]=ponto(cv,e),i=Math.floor((y-70)/45)*8+Math.floor(x/45);if(i<0||i>63)return;
+  const prox=jogadasDamas(b,vez);if(humano(vez))minhas=prox;
+  if(!prox.length||quietas>=40){fimEm=1.2;const meu=b.filter(v=>dono(v)===1).length,dele=b.filter(v=>dono(v)===2).length;venceu=!prox.length?vez===2:meu>dele;if(mesa)venceu=!prox.length?(vez===2?c:rival):meu===dele?null:meu>dele?c:rival}};
+ cv.onpointerdown=e=>{if(!humano(vez)||fimEm)return;const[x,y]=ponto(cv,e),i=Math.floor((y-70)/45)*8+Math.floor(x/45);if(i<0||i>63)return;
   const m=sel!==null&&minhas.find(m=>m.cam[0]===sel&&m.cam[m.cam.length-1]===i);if(m){jogar(m);return}
-  if(minhas.some(m=>m.cam[0]===i)){sel=i;som("troca")}else if(dono(b[i])===1){som("erro")}};
- cabeca("Damas: você é o "+c.nome+" e joga de baixo para cima. Peça comum só anda e come pra frente; só a dama volta. Comer é obrigatório.",cv);
- cv._jogo={auto:()=>{if(vez===1&&!fimEm)jogar(minhas[0])}};
+  if(minhas.some(m=>m.cam[0]===i)){sel=i;som("troca")}else if(dono(b[i])===vez){som("erro")}};
+ cabeca((mesa?"Damas: "+c.nome+" joga de baixo para cima e "+rival.nome+" de cima para baixo.":"Damas: você é o "+c.nome+" e joga de baixo para cima.")+" Peça comum só anda e come pra frente; só a dama volta. Comer é obrigatório.",cv);
+ cv._jogo={auto:()=>{if(humano(vez)&&!fimEm)jogar(minhas[0])}};
  laco((dt,t)=>{
-  if(fimEm){fimEm-=dt;if(fimEm<=0){fim(venceu,venceu?"Ganhou de "+rival.nome+" nas damas":rival.nome+" levou essa partida");return false}}
-  else if(vez===2){tempo-=dt;if(tempo<=0){const ms=jogadasDamas(b,2);let melhor=ms[0],s=-1e9;for(const m of ms){const q=-notaDamas(aplicaDamas(b,m),1,prof-1,-1e9,1e9)+Math.random()*(n<4?8:.5);if(q>s){s=q;melhor=m}}jogar(melhor)}}
+  if(fimEm){fimEm-=dt;if(fimEm<=0){fim(venceu,mesa?(venceu?venceu.nome+" levou essa partida":"Ninguém levou essa"):venceu?"Ganhou de "+rival.nome+" nas damas":rival.nome+" levou essa partida");return false}}
+  else if(vez===2&&!mesa){tempo-=dt;if(tempo<=0){const ms=jogadasDamas(b,2);let melhor=ms[0],s=-1e9;for(const m of ms){const q=-notaDamas(aplicaDamas(b,m),1,prof-1,-1e9,1e9)+Math.random()*(n<4?8:.5);if(q>s){s=q;melhor=m}}jogar(melhor)}}
   g.fillStyle="#1a1030";g.fillRect(0,0,360,520);
   for(let i=0;i<64;i++){const x=i%8*45,y=(i>>3)*45+70;g.fillStyle=(i%8+(i>>3))%2?(ultimo.includes(i)?"#a9713f":"#7a4a2a"):"#f3e6cf";g.fillRect(x,y,45,45)}
-  if(vez===1&&!fimEm)for(const m of minhas){const i=sel===null?m.cam[0]:m.cam[0]===sel?m.cam[m.cam.length-1]:null;if(i===null)continue;g.strokeStyle=sel===null?"#ffd166":"#35d07f";g.lineWidth=4;g.strokeRect(i%8*45+3,(i>>3)*45+73,39,39)}
+  if(humano(vez)&&!fimEm)for(const m of minhas){const i=sel===null?m.cam[0]:m.cam[0]===sel?m.cam[m.cam.length-1]:null;if(i===null)continue;g.strokeStyle=sel===null?"#ffd166":"#35d07f";g.lineWidth=4;g.strokeRect(i%8*45+3,(i>>3)*45+73,39,39)}
   for(let i=0;i<64;i++){const v=b[i];if(!v)continue;const x=i%8*45+22.5,y=(i>>3)*45+92.5,k=dono(v)===1?c:rival;g.fillStyle=dono(v)===1?"#35d07f":"#e0434f";g.beginPath();g.arc(x,y,i===sel?21:19,0,7);g.fill();carinhaEm(g,k,x,y-1,.62);if(v>2){g.font="18px system-ui";g.textAlign="center";g.textBaseline="middle";g.fillStyle="#000";g.fillText("👑",x,y-17)}}
-  g.fillStyle="#fff";g.font="bold 17px system-ui";g.textAlign="center";g.textBaseline="middle";g.fillText(vez===1?"Sua vez 🐾":rival.nome+" está pensando…",180,40);
+  g.fillStyle="#fff";g.font="bold 17px system-ui";g.textAlign="center";g.textBaseline="middle";g.fillText(mesa?"Vez de "+(vez===1?c:rival).nome+" 🐾":vez===1?"Sua vez 🐾":rival.nome+" está pensando…",180,40);
   g.fillText(c.nome+" "+b.filter(v=>dono(v)===1).length+"  ×  "+b.filter(v=>dono(v)===2).length+" "+rival.nome,180,470)});
 }
 Object.assign(EXTRAS,{
- trilha:{nome:"🎲 Trilha dos Gatos",titulo:"Trilha dos Gatos 🎲",regra:"100 casas com petisco, vet, pepino e muita confusão.",quem:"Quem é você?",semFase:true,rodar:jogoTrilha},
- ludo:{nome:"🏠 Ludo dos Gatos",titulo:"Ludo dos Gatos 🏠",regra:"Tire 6 para sair da caminha, ande e leve seus 2 gatinhos para casa. Pare em cima de um rival para mandá-lo de volta.",quem:"Quem é você?",semFase:true,rodar:jogoLudo},
- damas:{nome:"♟️ Damas dos Gatos",titulo:"Damas dos Gatos ♟️",regra:"Ande na diagonal pra frente, coma pulando por cima e vire dama na última linha. Só a dama volta.",quem:"Quem é você?",rodar:jogoDamas}});
+ trilha:{nome:"🎲 Trilha dos Gatos",titulo:"Trilha dos Gatos 🎲",regra:"100 casas com petisco, vet, pepino e muita confusão.",quem:"Quem é você?",semFase:true,pessoas:[2,4],rodar:jogoTrilha},
+ ludo:{nome:"🏠 Ludo dos Gatos",titulo:"Ludo dos Gatos 🏠",regra:"Tire 6 para sair da caminha, ande e leve seus 2 gatinhos para casa. Pare em cima de um rival para mandá-lo de volta.",quem:"Quem é você?",semFase:true,pessoas:[2,4],rodar:jogoLudo},
+ damas:{nome:"♟️ Damas dos Gatos",titulo:"Damas dos Gatos ♟️",regra:"Ande na diagonal pra frente, coma pulando por cima e vire dama na última linha. Só a dama volta.",quem:"Quem é você?",pessoas:[2,2],rodar:jogoDamas}});
 
 </script>
 <script>
