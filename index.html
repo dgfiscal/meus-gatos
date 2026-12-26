@@ -1109,7 +1109,7 @@ function jogoArena(cat,_,fim){
  const cv=el("canvas",{width:360,height:400,style:"width:100%;max-height:45vh;object-fit:contain;background:#0a1330;border:2px solid var(--line);border-radius:22px;touch-action:none"}),g=cv.getContext("2d");
  const CHAO=352,segura={};let n=0,eu,el_,tiros,tempo,fase,relogio,faiscas,especialFinal,parts=[],banner,miau,rastro,garras,furia,patona,fantasma,tremor=0,escuro=0,flash=0;
  const lutador=(c,x,lado,vida)=>({c,id:c.chefe?"yoki":meuId(c),nome:c.nome,x,y:0,vy:0,lado,vida,max:vida,energia:0,rec:{},golpe:null,t:0,dano:0,defende:false,espera:0,caido:0});
- function nova(){const r=fila[n];eu=lutador(cat,80,1,100);el_=lutador(r,280,-1,r.chefe?140:100);tiros=[];faiscas=[];danos=[];parts=[];banner=miau=rastro=garras=furia=patona=fantasma=null;tremor=escuro=flash=0;tempo=60;fase="pronto";relogio=1.8;especialFinal=false;som("bip")}
+ function nova(){const r=fila[n];eu=lutador(cat,80,1,r.chefe?140:100);el_=lutador(r,280,-1,r.chefe?140:100);tiros=[];faiscas=[];danos=[];parts=[];banner=miau=rastro=garras=furia=patona=fantasma=null;tremor=escuro=flash=0;tempo=60;fase="pronto";relogio=1.8;especialFinal=false;som("bip")}
  const perto=(a,b,d)=>Math.abs(a.x-b.x)<d&&Math.abs(a.y-b.y)<70;
  function atacar(a,tipo){if(fase!=="luta"||a.golpe||a.dano>0||a.espera>0)return;
   if(NOVOS[tipo]){if(a.rec[tipo]>0)return;a.rec[tipo]=NOVOS[tipo].volta;a.golpe=tipo;a.t=0;a.feito=false;a.golpes=0;a.defende=false;a.de=a.x;a.alvo=(a===eu?el_:eu).x;
