@@ -1533,7 +1533,7 @@ function kart3d(o,i,veic){
  d.rodas.forEach((r,j)=>{const m=malha(nome+j,r);m.position.set(...r.t);carro.add(m);rodas.push(m)});
  sombra(k,1.7,2.3);
  const chama=new THREE.Group();for(const l of[-1,1]){peca(chama,CONE(),"#ff9f1c",l*.5,.8,2.2,.26,1.4,.26,true).rotation.x=Math.PI/2;const f=brilho("#ff8a1f",2.6);f.position.set(l*.5,.8,2.4);chama.add(f)}chama.visible=false;k.add(chama);
- const gato=motorista(o.c)||gato3d(o.c);if(!gato.userData.avatar){gato.scale.setScalar(.82);gato.position.set(0,.85,.3)}const fant=FANTASIA[FASES[fase].tema.startsWith("f_")?"folclore":FASES[fase].tema];if(fant&&gato.userData.avatar){const alt=(o.c.nome||"").trim().toLowerCase()==="haru"?2.8:3.5,h=chapeu(fant,alt*.6);h.position.set(0,1.2+alt*.86,.45);gato.add(h)}
+ const gato=motorista(o.c)||gato3d(o.c);if(!gato.userData.avatar){gato.scale.setScalar(.82);gato.position.set(0,.85,.3)}const fant=FANTASIA[(FASES[fase].tema||"").startsWith("f_")?"folclore":FASES[fase].tema];if(fant&&gato.userData.avatar){const alt=(o.c.nome||"").trim().toLowerCase()==="haru"?2.8:3.5,h=chapeu(fant,alt*.6);h.position.set(0,1.2+alt*.86,.45);gato.add(h)}
  k.add(gato);k.userData={rodas,chama,gato};return k}
 function placa(txt){const c=el("canvas",{width:256,height:64}),g=c.getContext("2d");g.font="bold 36px system-ui";g.textAlign="center";g.textBaseline="middle";g.lineWidth=7;g.strokeStyle="#000";g.strokeText(txt,128,32);g.fillStyle="#fff";g.fillText(txt,128,32);const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c)}));s.scale.set(5,1.25,1);return s}
 const ARVORES=["tree-decorated-snow","tree-snow-a","tree-decorated","tree-snow-b"];
