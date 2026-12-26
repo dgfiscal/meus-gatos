@@ -179,6 +179,9 @@ function copiaSeguranca(){
  return d}
 navigator.storage?.persist?.();
 if(location.protocol==='https:'||location.hostname==='localhost')navigator.serviceWorker?.register('sw.js').catch(()=>{});
+// durante a partida o menu de baixo some, para ninguém sair sem querer (o "← Sair" continua)
+addEventListener("DOMContentLoaded",()=>{const main=document.querySelector("main"),menu=document.getElementById("barra");if(!main||!menu)return;
+ new MutationObserver(()=>{menu.style.display=typeof jogando!=="undefined"&&jogando&&main.querySelector("canvas")?"none":""}).observe(main,{childList:true,subtree:true})});
 </script>
 <script>
 // Pula-telhado, Memória e Derruba tudo: 20 fases cada
@@ -1352,7 +1355,7 @@ const pegou=golpeEspecial(p.dono,b,18);
  const controles=el("div",{style:"display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:8px"},
   botao("👊 Patada","patada",golpe("patada")),botao("🦵 Chute","chute",golpe("chute")),bEsp,
   botao("🛡️ Defesa","defesa"),botao("⤴️ Pulo","pulo",()=>dupla?apertou|=BIT.pulo:pular(eu)),el("div",{style:"display:grid;grid-template-columns:1fr 1fr;gap:6px"},botao("◀","esq"),botao("▶","dir")),...bNovos.map(x=>x[1]));
- cabeca("Seu especial: "+(GOLPES[meuId(dupla?mesa[rede.eu]:cat)]?.[0]||"Patada Turbo")+". Acende quando a barrinha azul enche.",el("div",{},cv,controles));
+ cabeca("✨ "+(GOLPES[meuId(dupla?mesa[rede.eu]:cat)]?.[0]||"Patada Turbo")+": acende com a barra azul",el("div",{},cv,controles));
  const TECLA={ArrowLeft:"esq",ArrowRight:"dir",d:"defesa"};
  onkeydown=e=>{if(!cv.isConnected)return;if(TECLA[e.key])segura[TECLA[e.key]]=true;if(e.key==="a")golpe("patada")();if(e.key==="s")golpe("chute")();if(e.key===" ")golpe("especial")();if(e.key==="ArrowUp"){if(dupla)apertou|=BIT.pulo;else pular(eu)}};
  onkeyup=e=>{if(TECLA[e.key])segura[TECLA[e.key]]=false};
