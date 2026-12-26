@@ -942,7 +942,7 @@ function telaJogo(){
  const rank=cats.filter(val).sort((a,b)=>val(b)-val(a));
  app.replaceChildren(...[el("div",{className:"topo"},el("h1",{textContent:corrida?"Kart de Natal 🏎️":"Caça-petisco 🎮"}),el("div",{textContent:corrida?"Kart da tropa: pegue itens, acerte os rivais e desvie":"🐟 vale 1 · 🦐 vale 2 · 🐭 vale 3 · 🥒 tira uma vida"})),
   abas(),
-  corrida&&el("div",{className:"row",style:"justify-content:center;margin-top:10px;flex-wrap:wrap"},...COPAS.map((n,i)=>el("button",{className:copa.n===i?"pri":"",disabled:i>(recs.copa||0)&&i<5,textContent:(i>(recs.copa||0)&&i<5?"🔒 ":"")+n,onclick:()=>{copa.n=i;pistaSel=null;telaJogo()}}))),
+  corrida&&el("div",{className:"row",style:"justify-content:center;margin-top:10px;flex-wrap:wrap"},...COPAS.map((n,i)=>el("button",{className:copa.n===i?"pri":"",disabled:i>(recs.copa||0),textContent:(i>(recs.copa||0)?"🔒 ":"")+n,onclick:()=>{copa.n=i;pistaSel=null;telaJogo()}}))),
   corrida&&el("h2",{textContent:"Escolha a pista"}),
   corrida&&el("div",{style:"display:grid;grid-template-columns:1fr 1fr;gap:8px"},...FASES.slice(copa.n*4,copa.n*4+4).map((f,i)=>el("button",{className:(pistaSel??andamento(copa.n)?.prova??0)===i?"pri":"",textContent:(i+1)+". "+f.nome,onclick:()=>{pistaSel=i;telaJogo()}}))),
   corrida&&el("h2",{textContent:"Carro ou moto?"}),
