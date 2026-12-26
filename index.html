@@ -1141,7 +1141,7 @@ function jogoArena(cat,_,fim){
   else tiros.push({x:a.x+a.lado*40,y:a.id==="sushi"?0:150,vy:a.id==="yoki"?60:0,v:a.lado*(a.id==="sushi"?210:250),dono:a,cor,tipo:a.id,r:30,de:a.x+a.lado*40,idade:0})}
  function acertou(p,b){
   if(p.tipo==="pepino"){const levou=golpeEspecial(p.dono,b,7);if(levou){b.vy=540;b.dano=.8;faiscas.push({x:b.x,y:CHAO-175,t:.5})}return}
-const pegou=golpeEspecial(p.dono,b,p.tipo==="yoki"?20:18);
+const pegou=golpeEspecial(p.dono,b,18);
   if(p.tipo==="sushi"){tremor=.5;chuva(36,b.x,b.y+50,["#8fe3ff","#3ea8ff","#fff"],200,{g:500});if(pegou){b.vy=520;b.dano=.8;b.empurra=p.dono.lado*90}}
   else if(p.tipo==="yoki"){tremor=.8;chuva(26,b.x,b.y+60,["#ff4d5e","#ffb3ba"],180,{g:300})}}
  // efeitos por cima dos lutadores
@@ -1198,7 +1198,7 @@ const pegou=golpeEspecial(p.dono,b,p.tipo==="yoki"?20:18);
   if(a.laser>0){a.laser-=dt;a.x+=(a.lx+Math.sin(a.laser*7)*65-a.x)*Math.min(1,dt*5)}
   if(a.golpe&&NOVOS[a.golpe]){a.t+=dt;novo(a,b);if(a.golpe&&a.t>=NOVOS[a.golpe].dur){a.golpe=null;a.espera=.1}}
   else if(a.golpe){a.t+=dt;const dur=a.golpe==="chute"?.46:a.golpe==="patada"?.3:a.id==="haru"?1.7:a.id==="tinhoso"||a.id==="ravena"?1:.55,acerta=a.golpe==="patada"?.12:a.golpe==="chute"?.22:.2;
-   if(!a.feito&&a.t>=acerta){a.feito=true;if(a.golpe==="especial")especial(a,b);else if(perto(a,b,a.golpe==="chute"?96:78))ferir(a,b,(a.golpe==="chute"?9:6)+(!dupla&&a===el_?1+(n>2)+(n>4):0))}
+   if(!a.feito&&a.t>=acerta){a.feito=true;if(a.golpe==="especial")especial(a,b);else if(perto(a,b,a.golpe==="chute"?96:78))ferir(a,b,a.golpe==="chute"?9:6)}
    if(a.t>=dur){a.golpe=null;a.espera=.08}}
   a.dano-=dt;a.espera-=dt;a.giro-=dt;a.achatado-=dt;a.confuso-=dt;
   if(a.empurra){a.x+=a.empurra*dt;a.empurra*=Math.pow(.06,dt);if(a.x<=30||a.x>=330){if(Math.abs(a.empurra)>120){tremor=.7;chuva(16,a.x<180?20:340,a.y+60,["#fff","#ffd23f"],160)}a.empurra=0}if(Math.abs(a.empurra)<30)a.empurra=0}
