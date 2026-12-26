@@ -942,7 +942,7 @@ function telaJogo(){
  const rank=cats.filter(val).sort((a,b)=>val(b)-val(a));
  app.replaceChildren(...[el("div",{className:"topo"},el("h1",{textContent:corrida?"Kart de Natal 🏎️":"Caça-petisco 🎮"}),el("div",{textContent:corrida?"Kart da tropa: pegue itens, acerte os rivais e desvie":"🐟 vale 1 · 🦐 vale 2 · 🐭 vale 3 · 🥒 tira uma vida"})),
   abas(),
-  corrida&&el("div",{className:"row",style:"justify-content:center;margin-top:10px;flex-wrap:wrap"},...COPAS.map((n,i)=>el("button",{className:copa.n===i?"pri":"",disabled:i>(recs.copa||0)&&i<5,textContent:(i>(recs.copa||0)&&i<5?"🔒 ":"")+n,onclick:()=>{copa.n=i;pistaSel=null;telaJogo()}}))),
+  corrida&&el("div",{className:"row",style:"justify-content:center;margin-top:10px;flex-wrap:wrap"},...COPAS.map((n,i)=>el("button",{className:copa.n===i?"pri":"",textContent:n,onclick:()=>{copa.n=i;pistaSel=null;telaJogo()}}))),
   corrida&&el("h2",{textContent:"Escolha a pista"}),
   corrida&&el("div",{style:"display:grid;grid-template-columns:1fr 1fr;gap:8px"},...FASES.slice(copa.n*4,copa.n*4+4).map((f,i)=>el("button",{className:(pistaSel??andamento(copa.n)?.prova??0)===i?"pri":"",textContent:(i+1)+". "+f.nome,onclick:()=>{pistaSel=i;telaJogo()}}))),
   corrida&&el("h2",{textContent:"Carro ou moto?"}),
@@ -1360,7 +1360,7 @@ function correr(eu){
   const geral=[...todos].sort((a,b)=>copa.pts[b.c.id]-copa.pts[a.c.id]||ordem.indexOf(a)-ordem.indexOf(b)),colocado=geral.indexOf(meu)+1,final=copa.prova===3;
   guarda("andando_"+copa.n,final?null:{prova:copa.prova+1,pts:copa.pts,cat:eu.id});
   if(final){if(colocado===1)salvar("corrida_"+eu.id,(recs["corrida_"+eu.id]||0)+1);if(colocado<=3&&copa.n<COPAS.length-1&&copa.n+1>(recs.copa||0))salvar("copa",copa.n+1)}
-  app.replaceChildren(el("div",{className:"topo"},el("h1",{textContent:final?(colocado===1?"🏆 "+eu.nome+" é campeão!":eu.nome+" terminou a copa em "+colocado+"º"):eu.nome+" chegou em "+lugar+"º"}),el("div",{textContent:final?(copa.n===COPAS.length-1?"Última copa concluída!":colocado<=3?"Copa "+COPAS[copa.n+1]+" liberada!":"Fique entre os 3 para liberar a Copa "+COPAS[copa.n+1]):"💥 "+acertos+" acertos · próxima: "+FASES[fase+1].nome})),
+  app.replaceChildren(el("div",{className:"topo"},el("h1",{textContent:final?(colocado===1?"🏆 "+eu.nome+" é campeão!":eu.nome+" terminou a copa em "+colocado+"º"):eu.nome+" chegou em "+lugar+"º"}),el("div",{textContent:final?(copa.n===COPAS.length-1?"Última copa concluída!":"Próxima: Copa "+COPAS[copa.n+1]):"💥 "+acertos+" acertos · próxima: "+FASES[fase+1].nome})),
    el("h2",{textContent:"Classificação da copa"}),...geral.map((o,i)=>el("div",{className:"card",textContent:(["🥇","🥈","🥉"][i]||(i+1)+"º")+" "+o.c.nome+(o===meu?" (você)":"")+" · "+copa.pts[o.c.id]+" pts"})),aviso,
    el("div",{className:"row",style:"justify-content:center"},!final&&el("button",{className:"pri",textContent:"Próxima pista ▶",onclick:()=>{copa.prova++;fase++;correr(eu)}}),final&&el("button",{className:"pri",textContent:"Jogar a copa de novo",onclick:()=>comecar(eu)}),el("button",{textContent:"Menu de jogos",onclick:telaJogo})));
   scrollTo(0,0)}
