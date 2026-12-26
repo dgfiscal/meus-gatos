@@ -249,7 +249,7 @@ function telaExtra(){
    el("h2",{textContent:min===maxP?"Escolham 2 gatinhos":"Cada pessoa escolhe um gatinho ("+min+" a "+maxP+")"}),
    el("div",{className:"grade"},...cats.map(c=>{const i=escolhidos.indexOf(c),cv=el("canvas",{width:110,height:110}),g=cv.getContext("2d");g.translate(52,58);gatinho(g,c,0);return el("button",{className:"card",style:i<0?"":"border-color:#35d07f;border-width:4px;background:#1d5a3a",onclick:()=>{if(i<0){if(escolhidos.length<maxP)escolhidos.push(c)}else escolhidos.splice(i,1);telaExtra()}},cv,el("b",{textContent:(i<0?"":"Jogador "+(i+1)+": ")+c.nome}))})),
    el("div",{className:"row",style:"justify-content:center;margin-top:14px"},el("button",{className:"pri",style:"font-size:20px;padding:14px 40px",textContent:"Começar ▶",disabled:escolhidos.length<min,onclick:()=>iniciar(m,escolhidos[0],0,[...escolhidos])})));return}
- if(J.semFase){app.replaceChildren(el("div",{className:"topo"},el("h1",{textContent:J.titulo}),el("div",{textContent:J.regra})),abas(),...(J.pessoas?[quemJoga()]:[]),el("h2",{textContent:J.quem}),
+ if(J.semFase){app.replaceChildren(el("div",{className:"topo"},el("h1",{textContent:J.titulo}),el("div",{textContent:J.regra})),abas(),...(J.pessoas?[quemJoga()]:[]),...(J.extra?[J.extra()]:[]),el("h2",{textContent:J.quem}),
   el("div",{className:"grade"},...cats.map(c=>{const cv=el("canvas",{width:110,height:110}),g=cv.getContext("2d");g.translate(52,58);gatinho(g,c,0);return el("button",{className:"card",onclick:()=>iniciar(m,c,0)},cv,el("b",{textContent:c.nome}))})));return}
  app.replaceChildren(el("div",{className:"topo"},el("h1",{textContent:J.titulo}),el("div",{textContent:J.regra})),abas(),...(J.pessoas?[quemJoga()]:[]),
   el("h2",{textContent:"Fase "+(n+1)+" de 20"}),
@@ -1099,6 +1099,7 @@ const TAMANHO={gato:1.02,haru:.95,jade:.99,ravena:1.01,sushi:.96};
 const NOVOS={rabada:{txt:"🌀 Rabada",dur:.55,volta:3,bit:128},pepino:{txt:"🥒 Pepino",dur:.4,volta:5,bit:256},caixa:{txt:"📦 Caixa",dur:1.3,volta:7,bit:512},
  laser:{txt:"🔴 Laser",dur:.4,volta:9,bit:1024},paozinho:{txt:"🍞 Pãozinho",dur:.95,volta:5,bit:2048},barriga:{txt:"🤸 Barriga",dur:1.6,volta:6,bit:4096}};
 const GOLPES={tinhoso:["Miado Supersônico","#ff7a00"],ravena:["Fúria","#ff3b30"],haru:["Sumiço","#9d4edd"],jade:["Garra Dourada","#ffc933"],sushi:["Onda d'Água","#3ea8ff"],gato:["Patona Gigante","#35d07f"],yoki:["Aspirador","#ff4d5e"]};
+let diretoYoki=false;
 function jogoArena(cat,_,fim){
  cats.forEach(c=>poses((c.nome||"").trim().toLowerCase()));
  if(!IMG_YOKIA.i){IMG_YOKIA.i=new Image();IMG_YOKIA.i.src=YOKIART.frente}
@@ -1109,7 +1110,7 @@ function jogoArena(cat,_,fim){
  for(let i=0;i<ATRASO;i++)meus[i]=dele[i]=0;
  const BIT={esq:1,dir:2,defesa:4,patada:8,chute:16,especial:32,pulo:64};
  const eusou=()=>dupla&&rede.eu===1?el_:eu;
- const fila=dupla?[mesa[1]]:[...cats.filter(k=>k!==cat).sort(()=>Math.random()-.5),{nome:"Yoki",id:"yoki",chefe:true}];
+ const fila=dupla?[mesa[1]]:diretoYoki?[{nome:"Yoki",id:"yoki",chefe:true}]:[...cats.filter(k=>k!==cat).sort(()=>Math.random()-.5),{nome:"Yoki",id:"yoki",chefe:true}];
  const cv=el("canvas",{width:360,height:400,style:"width:100%;max-height:45vh;object-fit:contain;background:#0a1330;border:2px solid var(--line);border-radius:22px;touch-action:none"}),g=cv.getContext("2d");
  const CHAO=352,segura={};let n=0,eu,el_,tiros,tempo,fase,relogio,faiscas,especialFinal,parts=[],banner,miau,rastro,garras,furia,patona,fantasma,tremor=0,escuro=0,flash=0;
  const lutador=(c,x,lado,vida)=>({c,id:c.chefe?"yoki":meuId(c),nome:c.nome,x,y:0,vy:0,lado,vida,max:vida,energia:0,rec:{},golpe:null,t:0,dano:0,defende:false,espera:0,caido:0});
@@ -1229,6 +1230,7 @@ const pegou=golpeEspecial(p.dono,b,18);
    else if(b.golpe&&Math.random()<forca*.85)a.defende=true;
    else if(Math.random()<forca+.2)atacar(a,Math.random()<.6?"patada":"chute");
    else a.plano=Math.random()<.4?"volta":"espera"}
+  if(a.id==="yoki"&&a.plano==="espera"&&!a.golpe&&a.dano<=0)a.x+=Math.sin(tempo*4)*70*dt;
   if(!a.golpe&&a.dano<=0){if(a.plano==="vai"&&d>64)a.x+=a.lado*(80+n*10)*dt;if(a.plano==="volta")a.x-=a.lado*70*dt}}
  function quadro(dt,t){
   if(!cv.isConnected)return false;
@@ -1261,19 +1263,21 @@ const pegou=golpeEspecial(p.dono,b,18);
   x.globalCompositeOperation="source-in";x.fillStyle="#e9ddff";x.fillRect(0,0,c.width,c.height);x.globalCompositeOperation="destination-out";x.drawImage(im,m,m);BORDAS.set(im,c);return c}
  function desenhaYoki(a,t){
   const anda=!a.golpe&&a.dano<=0&&Math.abs(a.x-(a.ax??a.x))>.3;a.ax=a.x;
-  const nome=a.caido?"preso":a.golpe==="especial"||a.golpe==="transporte"?"segura":a.golpe==="patada"?"joga":a.golpe==="chute"?"festa":a.dano>0?"frente":anda?(Math.floor(t*7)%2?"p1":"p3"):"frente";
-  const im=nome==="segura"&&a.golpe==="especial"?YK.joga:YK[nome];if(!im?.complete||!im.naturalWidth)return;
+  const vez=(l,q)=>l[Math.floor(t*q)%l.length];
+  const nome=a.caido?"preso":a.golpe==="especial"?vez(["joga","segura"],6):a.golpe==="transporte"?(a.t<.35?"segura":"joga"):a.golpe==="patada"?vez(["joga","frente"],9):a.golpe==="chute"?vez(["festa","joga"],7):a.dano>0?"ri":anda?vez(["p1","joga","p3","festa"],6):vez(["frente","festa","joga","ri","segura","joga"],2.6);
+  const im=YK[nome];if(!im?.complete||!im.naturalWidth)return;
   const E=185/600*(nome[0]==="p"&&nome!=="preso"?600/440:1),w=im.naturalWidth*E,h=im.naturalHeight*E;
   g.save();g.translate(a.x,CHAO-a.y);g.fillStyle="#0006";g.beginPath();g.ellipse(0,a.y+4,48,10,0,0,7);g.fill();
   if(a.golpe==="patada"||a.golpe==="chute")g.translate(a.lado*Math.sin(Math.min(1,a.t/.7)*Math.PI)*20,0);
   if(a.dano>0&&!a.caido){g.translate(-a.lado*8,0);g.rotate(-a.lado*.14)}
-  g.scale(a.lado,1+Math.sin(t*4)*.012);g.drawImage(im,-w/2,-h,w,h);g.restore();
+  if(!a.caido){g.translate(0,-Math.abs(Math.sin(t*8))*7);g.rotate(Math.sin(t*5)*.06)}
+  g.scale(a.lado,1+Math.sin(t*9)*.025);g.drawImage(im,-w/2,-h,w,h);g.restore();
   if(a.defende){g.strokeStyle="#8fe3ff";g.lineWidth=6;g.beginPath();g.arc(a.x,CHAO-a.y-90,72,a.lado>0?-1.2:Math.PI-1.2,a.lado>0?1.2:Math.PI+1.2);g.stroke()}
   if(a.caido>.5){g.font="26px system-ui";g.textAlign="center";for(let i=0;i<3;i++){const q=t*4+i*2.1;g.fillText("⭐",a.x+Math.cos(q)*40,CHAO-160+Math.sin(q)*9)}}}
  // o que aparece por cima do gato quando o Yoki apronta
  function mimos(t){
   const y=el_.id==="yoki"?el_:null;if(!y)return;const b=eu,x=b.x,pe=CHAO-b.y;g.textAlign="center";g.textBaseline="middle";g.lineCap="round";
-  const fala=(txt,cor)=>{g.font="900 24px system-ui";g.lineWidth=6;g.strokeStyle="#2a0a1a";const fx=Math.max(80,Math.min(280,x));g.strokeText(txt,fx,pe-208);g.fillStyle=cor;g.fillText(txt,fx,pe-208)};
+  const fala=(txt,cor)=>{g.font="900 24px system-ui";g.lineWidth=6;g.strokeStyle="#2a0a1a";const meia=g.measureText(txt).width/2+8,fx=Math.max(meia,Math.min(360-meia,x));g.strokeText(txt,fx,pe-208);g.fillStyle=cor;g.fillText(txt,fx,pe-208)};
   if(b.mole>0){g.font="44px system-ui";g.fillText("✋",x+Math.sin(t*11)*22,pe-152);g.font="20px system-ui";for(let i=0;i<3;i++)g.fillText("💕",x+(i-1)*34,pe-170-((t*36+i*17)%30));fala("CAFUNÉ!","#ff8fb8")}
   if(b.apertado>0){const a=Math.sin(t*30)*3;for(const[cor,l]of[["#5a3418",22],["#e39a5f",16]]){g.strokeStyle=cor;g.lineWidth=l;for(const k of[0,1]){g.beginPath();g.moveTo(y.x,pe-112+k*34);g.quadraticCurveTo(x-y.lado*70,pe-92+k*40+a,x+(k?1:-1)*30,pe-72+k*24);g.stroke();g.fillStyle=cor;g.beginPath();g.arc(x+(k?1:-1)*30,pe-72+k*24,l*.62,0,7);g.fill()}}fala("APERTÃO!","#ffd23f")}
   if(b.preso>0){const cai=Math.min(1,(1.4-b.preso)/.18),cy=pe-(1-cai)*220;g.fillStyle="#4a7bd0";g.strokeStyle="#20386b";g.lineWidth=4;
@@ -1372,11 +1376,11 @@ const pegou=golpeEspecial(p.dono,b,18);
   g.textAlign="center";g.textBaseline="middle";g.lineJoin="round";
   const num=(txt,x,y,tam,cor)=>{g.font="900 "+tam+"px system-ui";g.lineWidth=4;g.strokeStyle="#000";g.strokeText(txt,x,y);g.fillStyle=cor;g.fillText(txt,x,y)};
   for(const[a,x]of[[eu,87],[el_,273]])num(Math.ceil(a.vida)+" / "+a.max,x,22.5,12,"#fff");
-  if(!dupla){num("Luta "+(n+1)+" de "+fila.length,180,49,13,"#ffd166");g.font="12px system-ui";g.fillStyle="#fff";g.fillText("❤️".repeat(3-perdas)+"🖤".repeat(perdas),180,64)}
+  if(!dupla){num(fila.length>1?"Luta "+(n+1)+" de "+fila.length:"CHEFÃO 😈",180,49,13,"#ffd166");g.font="12px system-ui";g.fillStyle="#fff";g.fillText("❤️".repeat(3-perdas)+"🖤".repeat(perdas),180,64)}
   for(const d of danos){d.t-=1/60;if(d.t>0)num("-"+d.q,d.x,d.y-(.9-d.t)*34,22,d.meu?"#ff6b6b":"#ffe066")}danos=danos.filter(d=>d.t>0);
   g.textAlign="center";g.fillStyle="#fff";g.font="bold 18px system-ui";g.fillText(Math.max(0,Math.ceil(tempo)),180,24);
   const faixa=(txt,y,tam=30,cor="#ffd166")=>{g.font="bold "+tam+"px system-ui";g.lineWidth=6;g.strokeStyle="#000";g.strokeText(txt,180,y,340);g.fillStyle=cor;g.fillText(txt,180,y,340)};
-  if(fase==="pronto"){faixa(dupla?eu.nome+" x "+el_.nome:"Luta "+(n+1)+" de "+fila.length+": "+el_.nome,150,24,"#fff");faixa(relogio>.7?"Prontos?":"MIAU!",190,40);if(perdas)faixa("Revanche! Derrotas seguidas: "+perdas+" de 3",226,16,"#ff8a8a")}
+  if(fase==="pronto"){faixa(dupla?eu.nome+" x "+el_.nome:fila.length>1?"Luta "+(n+1)+" de "+fila.length+": "+el_.nome:"Chefão: "+el_.nome,150,24,"#fff");faixa(relogio>.7?"Prontos?":"MIAU!",190,40);if(perdas)faixa("Revanche! Derrotas seguidas: "+perdas+" de 3",226,16,"#ff8a8a")}
   if(fase==="fim"){if(el_.caido){faixa(especialFinal?"💤 SONECA FINAL! 💤":"Nocaute!",150);if(!especialFinal)faixa("Toque em ✨ para a Soneca Final",186,17,"#fff")}else faixa(tempo<=0?"Tempo!":"Nocaute!",150)}
   if(dupla){const m=eusou();faixa("VOCÊ ▼",CHAO-m.y-172>110?CHAO-m.y-172:110,0||13,"#8fe3ff")}
   g.textBaseline="alphabetic"}
@@ -1413,7 +1417,8 @@ const pegou=golpeEspecial(p.dono,b,18);
    if(quadro(TIQUE,k++*TIQUE)===false)return false}
   if(parado>1){g.textAlign="center";g.font="bold 18px system-ui";g.fillStyle="#000c";g.fillRect(0,196,360,34);g.fillStyle="#fff";g.fillText("Esperando o outro celular…",180,219)}}
  nova();laco(dupla?emSincronia:quadro)}
-EXTRAS.arena={nome:"🥊 Cat Kombat",titulo:"Cat Kombat 🥊",regra:"Contra o robô: 5 gatos e o Yoki. Só volta pro começo com 3 derrotas seguidas. Online: um contra o outro.",quem:"Quem vai lutar?",semFase:true,pessoas:[2,2],sohOnline:true,rodar:jogoArena};
+EXTRAS.arena={nome:"🥊 Cat Kombat",titulo:"Cat Kombat 🥊",regra:"Contra o robô: 5 gatos e o Yoki. Só volta pro começo com 3 derrotas seguidas. Online: um contra o outro.",quem:"Quem vai lutar?",semFase:true,pessoas:[2,2],sohOnline:true,rodar:jogoArena,
+ extra:()=>el("button",{className:diretoYoki?"pri":"",textContent:diretoYoki?"😈 Direto no Yoki: ligado":"😈 Lutar direto com o Yoki",style:"display:block;width:100%;margin:4px 0 8px;padding:13px;font-size:17px",onclick:()=>{diretoYoki=!diretoYoki;telaExtra()}})};
 
 </script>
 <script>
