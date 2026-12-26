@@ -942,8 +942,11 @@ function telaJogo(){
  const rank=cats.filter(val).sort((a,b)=>val(b)-val(a));
  app.replaceChildren(...[el("div",{className:"topo"},el("h1",{textContent:corrida?"Kart de Natal 🏎️":"Caça-petisco 🎮"}),el("div",{textContent:corrida?"Kart da tropa: pegue itens, acerte os rivais e desvie":"🐟 vale 1 · 🦐 vale 2 · 🐭 vale 3 · 🥒 tira uma vida"})),
   abas(),
-  corrida&&el("div",{className:"row",style:"justify-content:center;margin-top:10px;flex-wrap:wrap"},...COPAS.map((n,i)=>el("button",{className:copa.n===i?"pri":"",disabled:i>(recs.copa||0)&&i<5,textContent:(i>(recs.copa||0)&&i<5?"🔒 ":"")+n,onclick:()=>{copa.n=i;telaJogo()}}))),
-  corrida&&el("p",{className:"mut",style:"text-align:center",textContent:"Copa "+(copa.n+1)+" de "+COPAS.length+": "+FASES.slice(copa.n*4,copa.n*4+4).map(f=>f.nome).join(" → ")}),
+  corrida&&el("div",{className:"row",style:"justify-content:center;margin-top:10px;flex-wrap:wrap"},...COPAS.map((n,i)=>el("button",{className:copa.n===i?"pri":"",disabled:i>(recs.copa||0)&&i<5,textContent:(i>(recs.copa||0)&&i<5?"🔒 ":"")+n,onclick:()=>{copa.n=i;pistaSel=null;telaJogo()}}))),
+  corrida&&el("h2",{textContent:"Escolha a pista"}),
+  corrida&&el("div",{style:"display:grid;grid-template-columns:1fr 1fr;gap:8px"},...FASES.slice(copa.n*4,copa.n*4+4).map((f,i)=>el("button",{className:(pistaSel??andamento(copa.n)?.prova??0)===i?"pri":"",textContent:(i+1)+". "+f.nome,onclick:()=>{pistaSel=i;telaJogo()}}))),
+  corrida&&el("h2",{textContent:"Carro ou moto?"}),
+  corrida&&el("div",{className:"row",style:"justify-content:center"},...[["carro","🏎️ Carro"],["moto","🏍️ Moto"]].map(([v,r])=>el("button",{className:le("veiculo")===v?"pri":"",style:"flex:1",textContent:r,onclick:()=>{guarda("veiculo",v);telaJogo()}}))),
   el("h2",{textContent:corrida?"Qual você vai controlar?":"Quem vai caçar?"}),
   el("div",{className:"grade"},...cats.map(c=>{const cv=el("canvas",{width:110,height:110});const g=cv.getContext("2d");g.translate(52,58);gatinho(g,c,0);return el("button",{className:"card",onclick:()=>corrida?comecar(c):jogar(c)},cv,el("b",{textContent:c.nome}),el("div",{className:"mut",textContent:(corrida?"troféus: ":"recorde: ")+val(c)}))})),
   ...(rank.length?[el("h2",{textContent:"Pódio 🏆"}),...rank.slice(0,3).map((c,i)=>el("div",{className:"card",textContent:["🥇","🥈","🥉"][i]+" "+c.nome+": "+val(c)}))]:[])].filter(Boolean))
@@ -980,7 +983,11 @@ FASES.forEach((f,i)=>f.rival=Math.round(192+i*2.4));
 const TINTA=["#e5384b","#ffb703","#2fbf71","#3a86ff","#b15cff","#ff6fb5","#00c2c7"];
 const COPAS=["Estrela ⭐","Aurora 🌌","Sino 🔔","Rena 🦌","Noel 🎅","Polo 🐻‍❄️"],PONTOS=[10,8,6,4,3,2,1];
 let copa={n:0,prova:0,pts:{}};
-function comecar(c){copa={n:copa.n,prova:0,pts:{}};fase=copa.n*4;correr(c)}
+// pista escolhida, andamento da copa e veículo ficam guardados no aparelho
+let pistaSel=null;
+const guarda=(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}},le=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+const andamento=n=>le("andando_"+n),veiculoDe=c=>le("veiculo")||((c.nome||"").trim().toLowerCase()==="tinhoso"?"moto":"carro");
+function comecar(c){const prova=pistaSel??andamento(copa.n)?.prova??0,a=andamento(copa.n);copa={n:copa.n,prova,pts:a&&a.cat===c.id&&a.prova===prova?{...a.pts}:{}};pistaSel=null;fase=copa.n*4+prova;correr(c)}
 let fase=0;
 // ---- kart 3D ----
 let R3=null;const GEO={},MAT={};
@@ -1075,8 +1082,22 @@ function moto(o){const k=new THREE.Group(),fogo=[],g=new THREE.Group();
  const chama=new THREE.Group();for(const l of[-1,1])peca(chama,CONE(),"#ff9f1c",l*.55,1,2.4,.3,2.2,.3,true).rotation.x=Math.PI/2;chama.visible=false;k.add(chama);
  sombra(k,1.1,2.8);
  k.userData={rodas:[],chama,gato:g,fogo};return k}
-function kart3d(o,i){
- if((o.c.nome||"").trim().toLowerCase()==="tinhoso")return moto(o);
+// moto de Natal para os outros gatos
+function motoSimples(o){const k=new THREE.Group(),rodas=[];
+ for(const[z,r]of[[-1.9,.95],[1.5,1.15]]){const w=new THREE.Group();w.position.set(0,r,z);
+  peca(w,geo("pneu",()=>new THREE.TorusGeometry(.75,.27,10,24)),"#111114",0,0,0,r,r,1.3*r).rotation.y=Math.PI/2;
+  peca(w,geo("aro",()=>new THREE.TorusGeometry(.48,.07,8,24)),"#ffd166",0,0,0,r,r,r,true).rotation.y=Math.PI/2;
+  for(let n=0;n<3;n++)peca(w,CUBO(),"#c9ccd4",0,0,0,.1,.1,r).rotation.x=n*Math.PI/3;k.add(w);rodas.push(w)}
+ peca(k,BOLA(),"#d7263d",0,1.75,-.5,.6,.55,1.15);peca(k,CUBO(),"#b01e32",0,1.5,.8,.7,.35,1.9);peca(k,CUBO(),"#1f7a46",0,1.05,0,.8,.7,1.5);
+ for(const l of[-1,1]){peca(k,CIL(),"#c9ccd4",l*.35,1.8,-1.55,.09,2,.09).rotation.x=.45;peca(k,CIL(),"#c9ccd4",l*.75,2.75,-1.05,.08,.9,.08).rotation.z=l*1.2;
+  peca(k,CIL(),"#ffd166",l*.55,.95,1.3,.17,2.1,.17).rotation.x=Math.PI/2}
+ const chama=new THREE.Group();for(const l of[-1,1])peca(chama,CONE(),"#ff9f1c",l*.55,1,3.2,.32,2.4,.32,true).rotation.x=Math.PI/2;chama.visible=false;k.add(chama);
+ sombra(k,1.1,2.8);
+ const gato=motorista(o.c)||gato3d(o.c);if(!gato.userData.avatar)gato.scale.setScalar(.82);gato.position.set(0,gato.userData.avatar?.35:1.2,.2);k.add(gato);
+ k.userData={rodas,chama,gato};return k}
+function kart3d(o,i,veic){
+ const tinhoso=(o.c.nome||"").trim().toLowerCase()==="tinhoso";veic=veic||(tinhoso?"moto":"carro");
+ if(veic==="moto")return tinhoso?moto(o):motoSimples(o);
  const k=new THREE.Group(),rodas=[],nome="kart-"+["oobi","oodi","ooli","oopi","oozi"][i%5],d=MODELOS[nome],E=3.4;
  const carro=new THREE.Group();carro.rotation.y=Math.PI;carro.scale.setScalar(E);k.add(carro);carro.add(malha(nome));
  d.rodas.forEach((r,j)=>{const m=malha(nome+j,r);m.position.set(...r.t);carro.add(m);rodas.push(m)});
@@ -1193,7 +1214,7 @@ const trenoNoel=()=>figura("voo",520,200,26,10,(x,bola,forma)=>{x.textAlign="cen
 const placaPolo=()=>{const g=new THREE.Group();for(let i=0;i<10;i++)peca(g,CIL(),i%2?"#ffffff":"#d7263d",0,.6+i*1.2,0,.7,1.2,.7);peca(g,BOLA(),"#ffd166",0,13,0,1.2,1.2,1.2,true);
  const p=figura("polo",360,130,11,4,(x,bola,forma)=>{forma("#7a4520",4,16,356,16,356,114,4,114);forma("#f6d29a",14,26,346,26,346,104,14,104);x.fillStyle="#5a2d0c";x.textAlign="center";x.textBaseline="middle";x.font="bold 46px Georgia,serif";x.fillText("POLO NORTE",180,66)});p.position.y=7;g.add(p);return g};
 function correr(eu){
- parar();
+ parar();guarda("andando_"+copa.n,{prova:copa.prova,pts:copa.pts,cat:eu.id});
  try{if(!R3){R3=new THREE.WebGLRenderer({antialias:true});R3.setPixelRatio(Math.min(devicePixelRatio,2));R3.setSize(360,520,false)}}
  catch(e){app.prepend(el("p",{className:"warn",textContent:"O 3D não carregou. Verifique a conexão e abra o app de novo."}));return}
  jogando=true;
@@ -1224,23 +1245,23 @@ function correr(eu){
  for(const l of[-1,1]){const t=new THREE.Group();peca(t,CIL(),"#c62f3b",0,4.5,0,.45,9,.45);poe(t,FIM,l*9)}
  const faixa=el("canvas",{width:512,height:64}),fg=faixa.getContext("2d");for(let i=0;i<32;i++)for(let j=0;j<4;j++){fg.fillStyle=(i+j)%2?"#111":"#fff";fg.fillRect(i*16,j*16,16,16)}fg.fillStyle="#c62f3b";fg.fillRect(150,8,212,48);fg.fillStyle="#fff";fg.font="bold 36px system-ui";fg.textAlign="center";fg.fillText("CHEGADA",256,46);
  const arco=new THREE.Mesh(new THREE.PlaneGeometry(18,2.6),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(faixa),side:THREE.DoubleSide}));poe(arco,FIM,0,8.2);
- const todos=cats.map((c,i)=>({c,tinta:TINTA[i%7],d:0,x:-.66+(i%3)*.66,vb:F.rival+24-fase*1.9+Math.random()*34,fim:0,f:Math.random()*6})),meu=todos.find(o=>o.c.id===eu.id);
- let fila=0;todos.forEach(o=>{if(o!==meu)o.d=30+(fila++)*16;o.m=kart3d(o,todos.indexOf(o));cena.add(o.m);if(o!==meu){const p=placa(o.c.nome);p.position.y=5.6;const q=carinha(o.c);if(q){q.position.y=1.9;q.scale.x/=p.scale.x;q.scale.y/=p.scale.y;p.add(q);q.center.set(.5,0);q.position.y=.5}o.m.add(p);o.placa=p}});meu.x=0;
- const itens=Array.from({length:Math.floor((FIM-800)/190)},(_,i)=>i%3===1?[-.6,0,.6].map(x=>({d:500+i*190,x,tipo:"caixa"})):[{d:500+i*190,x:[-.6,0,.6][(i*7+fase)%3],tipo:["presente","boneco","arvore"][(i+fase)%3]}]).flat().map((it,i)=>{const tipo=it.tipo;
+ const todos=cats.map((c,i)=>({c,tinta:TINTA[i%7],d:0,x:-.66+(i%3)*.66,vb:F.rival+34-fase*1.9+Math.random()*34,fim:0,f:Math.random()*6})),meu=todos.find(o=>o.c.id===eu.id);
+ let fila=0;todos.forEach(o=>{if(o!==meu)o.d=30+(fila++)*16;o.m=kart3d(o,todos.indexOf(o),o===meu?veiculoDe(o.c):null);cena.add(o.m);if(o!==meu){const p=placa(o.c.nome);p.position.y=5.6;const q=carinha(o.c);if(q){q.position.y=1.9;q.scale.x/=p.scale.x;q.scale.y/=p.scale.y;p.add(q);q.center.set(.5,0);q.position.y=.5}o.m.add(p);o.placa=p}});meu.x=0;
+ const itens=Array.from({length:Math.floor((FIM-800)/190)},(_,i)=>i%3===1?[-.6,0,.6].map(x=>({d:500+i*190,x,tipo:"caixa"})):i%6===3?[{d:500+i*190,x:[-.6,0,.6][(i+fase)%3],tipo:["presente","boneco","arvore"][(i+fase)%3]}]:[]).flat().map((it,i)=>{const tipo=it.tipo;
   const o=tipo==="caixa"?surpresa():tipo==="presente"?presente():tipo==="boneco"?boneco():arvore(i);if(tipo==="arvore")o.scale.setScalar(.4);it.m=poe(o,it.d,it.x*7);return it});
- const viloes=[2200,5200,8300,11400].map((d,i)=>{const it={d,x:0,tipo:"ranzinza",f:i*2,visto:false,usado:false};it.m=poe(ranzinza(),d,0);itens.push(it);return it});
+ const viloes=[4200,9800].map((d,i)=>{const it={d,x:0,tipo:"ranzinza",f:i*2,visto:false,usado:false};it.m=poe(ranzinza(),d,0);itens.push(it);return it});
  for(let d=2600,n=0;d<FIM-900;d+=3600,n++){const x=[0,.6,-.6][(n+fase)%3],m=new THREE.Group(),e=estrela();e.scale.setScalar(1.5);m.add(e);const b=brilho("#ffd166",7);b.position.y=1.8;m.add(b);itens.push({d,x,tipo:"estrelona",usado:false,m:poe(m,d,x*7)})}
- let poder=0,estrelaRival=7;const tingidos=new Set();const aura=[brilho("#ffd166",8),brilho("#ff8fe0",6),brilho("#5ec8ff",6)];aura.forEach(a=>{a.visible=false;meu.m.add(a)});
+ let poder=0,estrelaRival=20,imune=0;const tingidos=new Set();const aura=[brilho("#ffd166",8),brilho("#ff8fe0",6),brilho("#5ec8ff",6)];aura.forEach(a=>{a.visible=false;meu.m.add(a)});
  const moedas=[],tapetes=[];
  for(let d=750,n=0;d<FIM-400;d+=620,n++){const lat=[-.6,.6,0][(n+fase)%3];for(let i=0;i<4;i++){const m=new THREE.Group();peca(m,geo("moeda",()=>new THREE.TorusGeometry(.6,.2,8,20)),"#ffd166",0,1.2,0,1,1,1,true);poe(m,d+i*32,lat*7);moedas.push({d:d+i*32,x:lat,m,usado:false})}}
  for(let d=1350,n=0;d<FIM-500;d+=1500,n++){const x=[0,-.6,.6][n%3],rampa=n%2===1,m=new THREE.Group();if(rampa)peca(m,CUBO(),"#ff9f1c",0,.45,0,4.2,.3,3.4).rotation.x=.28;else for(let i=0;i<3;i++)peca(m,CONE(),["#35d07f","#8dffc0","#ffffff"][i],0,.12,1.5-i*1.5,1.6,1.4,.08,true).rotation.x=-Math.PI/2;poe(m,d,x*7);tapetes.push({d,x,rampa,usado:false})}
  let pegas=0,pulo=0,derrapa=0;
  const estouros=[],tiros=[],bola=new THREE.Mesh(new THREE.SphereGeometry(3.4,16,12),new THREE.MeshBasicMaterial({color:"#8ff0ff",transparent:true,opacity:.22,depthWrite:false}));bola.position.y=1.8;bola.visible=false;meu.m.add(bola);
- let item="turbo",escudo=0,acertos=0,ataque=7,recado="",tRecado=0;
+ let item="turbo",escudo=0,acertos=0,ataque=15,recado="",tRecado=0;
  const avisar=x=>{recado=x;tRecado=1.2};
  function lancar(tipo,d,x,dono){som("joga");const m=new THREE.Group();if(tipo==="novelo"){peca(m,BOLA(),"#ff6fb5",0,.9,0,.9);for(const r of[0,1.1,2.2])peca(m,geo("fio",()=>new THREE.TorusGeometry(.92,.07,8,20)),"#ffd0e8",0,.9,0,1,1,1,true).rotation.set(r,r*.7,0)}else peca(m,BOLA(),"#ffffff",0,1.3,0,.9,.9,.9,true);
   cena.add(m);tiros.push({tipo,d,x,dono,m,vida:tipo==="novelo"?30:2.5})}
- function acerta(o){if(o===meu&&poder>0)return;som("acerto");if(o===meu&&escudo<=0)pegas=Math.max(0,pegas-3);const e=pontos(60,()=>[(Math.random()-.5)*2,(Math.random()-.5)*2,(Math.random()-.5)*2],"#ffffff",.7);e.position.copy(o.m.position);e.position.y=2;cena.add(e);estouros.push({e,v:0});if(o===meu){if(escudo>0){avisar("🛡️ Defendeu!");return}batida=batidaTotal=.9;turbo=0;v=60;navigator.vibrate?.(120)}else{o.tonto=1.8}}
+ function acerta(o){if(o===meu&&(poder>0||imune>0))return;som("acerto");if(o===meu&&escudo<=0)pegas=Math.max(0,pegas-3);const e=pontos(60,()=>[(Math.random()-.5)*2,(Math.random()-.5)*2,(Math.random()-.5)*2],"#ffffff",.7);e.position.copy(o.m.position);e.position.y=2;cena.add(e);estouros.push({e,v:0});if(o===meu){if(escudo>0){avisar("🛡️ Defendeu!");return}imune=2.5;batida=batidaTotal=.45;turbo=0;v=130;navigator.vibrate?.(120)}else{o.tonto=1.8}}
  function usar(){if(t<=0||!item||meu.fim)return;
   if(item==="turbo")turbo=2.2;else if(item==="escudo")escudo=6;else if(item==="neve")lancar("neve",meu.d+15,px,meu);else lancar("novelo",meu.d-35,px,meu);
   item=null}
@@ -1263,18 +1284,18 @@ function correr(eu){
  const limpar=()=>{lixo.forEach(m=>{m.geometry.dispose();m.material.dispose()})};
  function quadro(agora){
   if(!cv.isConnected){motorOff();limpar();return}
-  const dt=ant?Math.min((agora-ant)/1000,.05):0;ant=agora;t+=dt;turbo-=dt;poder-=dt;batida-=dt;escudo-=dt;tRecado-=dt;
+  const dt=ant?Math.min((agora-ant)/1000,.05):0;ant=agora;t+=dt;turbo-=dt;poder-=dt;batida-=dt;imune-=dt;escudo-=dt;tRecado-=dt;
   if(t>0&&!meu.fim){
-   const alvo=poder>0?340:batida>0?70:turbo>0?350:Math.abs(px)>1.05?120:242+pegas*2.2;v+=(alvo-v)*Math.min(1,dt*2.2);
+   const alvo=poder>0?340:batida>0?110:turbo>0?350:242+pegas*2.2;v+=(alvo-v)*Math.min(1,dt*2.2);
    const curva=(Math.sin(meu.d/520)+Math.sin(meu.d/233)*.4)*F.curva*Math.min(1,meu.d/400);
-   px=Math.max(-1.4,Math.min(1.4,px+(lado*1.7-curva*.45*(v/250))*dt));
-   canta=batida>0||(v>120&&lado!==0&&(Math.abs(curva)>.2||Math.abs(px)>1.05));
+   px=Math.max(-1.02,Math.min(1.02,px+(lado*1.7-curva*.16*(v/250))*dt));
+   canta=batida>0||(v>120&&lado!==0&&Math.abs(curva)>.2);
    const antes=meu.d;meu.d+=v*dt;meu.x=px;pulo-=dt;
    for(const o of moedas)if(!o.usado&&antes<o.d&&meu.d>=o.d&&Math.abs(o.x-px)<.34){o.usado=true;o.m.visible=false;pegas=Math.min(10,pegas+1)}
    for(const o of tapetes)if(!o.usado&&antes<o.d&&meu.d>=o.d&&Math.abs(o.x-px)<.38){o.usado=true;turbo=Math.max(turbo,o.rampa?1:1.4);som("pulo");if(o.rampa)pulo=1;avisar(o.rampa?"🛷 Salto!":"⏩ Acelera!")}
    // derrapagem: segurar a curva e soltar dá um empurrão
    if(lado!==0&&lado*curva>.25)derrapa+=dt;else{if(derrapa>.8){turbo=Math.max(turbo,.9);avisar("✨ Derrapagem!")}derrapa=0}
-   for(const o of itens)if(!o.usado&&(pulo<=0||o.tipo==="caixa"||o.tipo==="estrelona")&&antes<o.d&&meu.d>=o.d&&Math.abs(o.x-px)<.34){o.usado=true;if(o.tipo==="estrelona"){poder=7;brilha=0;batida=0;avisar("⭐ Estrela do poder!")}else if(o.tipo==="caixa"){if(!item){item=["neve","neve","turbo","novelo","escudo"][Math.floor(Math.random()*5)];avisar({neve:"❄️ Bola de neve!",turbo:"🚀 Turbo!",novelo:"🧶 Novelo!",escudo:"🛡️ Escudo!"}[item])}}else if(escudo<=0&&poder<=0){if(o.tipo==="ranzinza"){pegas=0;avisar("😾 Roubou suas moedas!")}batida=batidaTotal=.7;turbo=0;v=70;navigator.vibrate?.(90)}}
+   for(const o of itens)if(!o.usado&&(pulo<=0||o.tipo==="caixa"||o.tipo==="estrelona")&&antes<o.d&&meu.d>=o.d&&Math.abs(o.x-px)<.34){o.usado=true;if(o.tipo==="estrelona"){poder=7;brilha=0;batida=0;avisar("⭐ Estrela do poder!")}else if(o.tipo==="caixa"){if(!item){item=["neve","neve","turbo","novelo","escudo"][Math.floor(Math.random()*5)];avisar({neve:"❄️ Bola de neve!",turbo:"🚀 Turbo!",novelo:"🧶 Novelo!",escudo:"🛡️ Escudo!"}[item])}}else if(escudo<=0&&poder<=0&&imune<=0){imune=2.5;if(o.tipo==="ranzinza"){pegas=0;avisar("😾 Roubou suas moedas!")}batida=batidaTotal=.45;turbo=0;v=130;navigator.vibrate?.(90)}}
    if(meu.d>=FIM)meu.fim=t}
   const conta=t<0?Math.ceil(-t):0;if(conta<contou){contou=conta;som(conta?"bip":"vai")}
   motor(v,canta&&!meu.fim);
@@ -1296,11 +1317,11 @@ function correr(eu){
    if(vooT>=0){vooT+=dt/3.2;const d=meu.d+650;voo.visible=true;voo.position.set(X(d)-34+vooT*68,Y(d)+17+Math.sin(vooT*9),-d*.1);
     if(solta&&vooT>.5){solta=false;const x=[-.6,0,.6][Math.floor(Math.random()*3)],dd=meu.d+600;if(dd<FIM-300){const m=new THREE.Group(),e=estrela();e.scale.setScalar(1.5);m.add(e);const b=brilho("#ffd166",7);b.position.y=1.8;m.add(b);itens.push({d:dd,x,tipo:"estrelona",usado:false,m:poe(m,dd,x*7)});avisar("🎁 O Noel soltou uma estrela!")}}
     if(vooT>1){vooT=-1;voo.visible=false}}}
-  estrelaRival-=dt;if(t>0&&estrelaRival<=0){const r=todos.filter(o=>o!==meu&&!o.fim&&!(o.tonto>0)&&Math.abs(meu.d-o.d)<450);if(r.length){const o=r[Math.floor(Math.random()*r.length)];o.poder=6;avisar("⭐ "+o.c.nome+" pegou estrela!");estrelaRival=12+Math.random()*7}else estrelaRival=2}
+  estrelaRival-=dt;if(t>0&&estrelaRival<=0){const r=todos.filter(o=>o!==meu&&!o.fim&&!(o.tonto>0)&&Math.abs(meu.d-o.d)<450);if(r.length){const o=r[Math.floor(Math.random()*r.length)];o.poder=6;avisar("⭐ "+o.c.nome+" pegou estrela!");estrelaRival=28+Math.random()*10}else estrelaRival=2}
   for(const o of todos)if(o!==meu){const on=o.poder>0;if(on&&!o.aura){o.aura=[brilho("#ffd166",6),brilho("#ff8fe0",5)];o.aura.forEach(a=>o.m.add(a))}
    o.aura?.forEach((a,i)=>{a.visible=on;const q=t*9+i*3;a.position.set(Math.cos(q)*2,2.2+Math.sin(q*1.3),Math.sin(q)*1.4-.4)})}
   // de vez em quando um rival que vem atrás revida
-  ataque-=dt;if(t>0&&ataque<=0){const r=todos.filter(o=>o!==meu&&!o.fim&&meu.d-o.d>40&&meu.d-o.d<900);if(r.length){const o=r[Math.floor(Math.random()*r.length)];lancar("neve",Math.max(o.d,meu.d-260),px,o);avisar("⚠️ "+o.c.nome+" atacou!")}ataque=Math.max(3,5-fase*.15)+Math.random()*3}
+  ataque-=dt;if(t>0&&ataque<=0){const r=todos.filter(o=>o!==meu&&!o.fim&&meu.d-o.d>40&&meu.d-o.d<900);if(r.length){const o=r[Math.floor(Math.random()*r.length)];lancar("neve",Math.max(o.d,meu.d-260),px,o);avisar("⚠️ "+o.c.nome+" atacou!")}ataque=Math.max(9,13-fase*.2)+Math.random()*5}
   for(let i=tiros.length-1;i>=0;i--){const b=tiros[i],antes=b.d;b.vida-=dt;
    if(b.tipo==="neve"){b.d+=650*dt;if(b.dono===meu){const a=todos.filter(o=>o!==meu&&!o.fim&&o.d>b.d-10).sort((a,c)=>a.d-c.d)[0];if(a)b.x+=(a.x-b.x)*Math.min(1,dt*7)}}
    const alvo=todos.find(o=>o!==b.dono&&!o.fim&&Math.abs(o.x-b.x)<.34&&(b.tipo==="neve"?antes<=o.d&&b.d>=o.d:Math.abs(o.d-b.d)<14));
@@ -1337,6 +1358,7 @@ function correr(eu){
   const salvar=(k,v)=>{recs[k]=v;db.collection("recordes").doc(k).set({pts:v}).catch(()=>aviso.textContent="Não consegui salvar o progresso.")};
   ordem.forEach((o,i)=>copa.pts[o.c.id]=(copa.pts[o.c.id]||0)+(PONTOS[i]||1));
   const geral=[...todos].sort((a,b)=>copa.pts[b.c.id]-copa.pts[a.c.id]||ordem.indexOf(a)-ordem.indexOf(b)),colocado=geral.indexOf(meu)+1,final=copa.prova===3;
+  guarda("andando_"+copa.n,final?null:{prova:copa.prova+1,pts:copa.pts,cat:eu.id});
   if(final){if(colocado===1)salvar("corrida_"+eu.id,(recs["corrida_"+eu.id]||0)+1);if(colocado<=3&&copa.n<COPAS.length-1&&copa.n+1>(recs.copa||0))salvar("copa",copa.n+1)}
   app.replaceChildren(el("div",{className:"topo"},el("h1",{textContent:final?(colocado===1?"🏆 "+eu.nome+" é campeão!":eu.nome+" terminou a copa em "+colocado+"º"):eu.nome+" chegou em "+lugar+"º"}),el("div",{textContent:final?(copa.n===COPAS.length-1?"Última copa concluída!":colocado<=3?"Copa "+COPAS[copa.n+1]+" liberada!":"Fique entre os 3 para liberar a Copa "+COPAS[copa.n+1]):"💥 "+acertos+" acertos · próxima: "+FASES[fase+1].nome})),
    el("h2",{textContent:"Classificação da copa"}),...geral.map((o,i)=>el("div",{className:"card",textContent:(["🥇","🥈","🥉"][i]||(i+1)+"º")+" "+o.c.nome+(o===meu?" (você)":"")+" · "+copa.pts[o.c.id]+" pts"})),aviso,
