@@ -949,8 +949,8 @@ function telaJogo(){
   corrida&&el("h2",{textContent:"Escolha a pista"}),
   corrida&&el("div",{style:"display:grid;grid-template-columns:1fr 1fr;gap:8px"},...FASES.slice(copa.n*4,copa.n*4+4).map((f,i)=>el("button",{className:provaEscolhida()===i?"pri":"",disabled:i>=abertas(copa.n),textContent:(i>=abertas(copa.n)?"🔒 ":(i+1)+". ")+f.nome,onclick:()=>{pistaSel=i;telaJogo()}}))),
   corrida&&el("p",{className:"mut",style:"text-align:center",textContent:"Chegue entre os 3 primeiros para abrir a próxima pista."}),
-  corrida&&el("h2",{textContent:"Carro ou moto?"}),
-  corrida&&el("div",{className:"row",style:"justify-content:center"},...[["carro","🏎️ Carro"],["moto","🏍️ Moto"]].map(([v,r])=>el("button",{className:le("veiculo")===v?"pri":"",style:"flex:1",textContent:r,onclick:()=>{guarda("veiculo",v);telaJogo()}}))),
+  corrida&&el("h2",{textContent:copa.n===6?"Aqui é de submarino 🤿":"Carro ou moto?"}),
+  corrida&&copa.n!==6&&el("div",{className:"row",style:"justify-content:center"},...[["carro","🏎️ Carro"],["moto","🏍️ Moto"]].map(([v,r])=>el("button",{className:le("veiculo")===v?"pri":"",style:"flex:1",textContent:r,onclick:()=>{guarda("veiculo",v);telaJogo()}}))),
   el("h2",{textContent:corrida?"Qual você vai controlar?":"Quem vai caçar?"}),
   el("div",{className:"grade"},...cats.map(c=>{const cv=el("canvas",{width:110,height:110});const g=cv.getContext("2d");g.translate(52,58);gatinho(g,c,0);return el("button",{className:"card",onclick:()=>corrida?comecar(c):jogar(c)},cv,el("b",{textContent:c.nome}),el("div",{className:"mut",textContent:(corrida?"troféus: ":"recorde: ")+val(c)}))})),
   ...(rank.length?[el("h2",{textContent:"Pódio 🏆"}),...rank.slice(0,3).map((c,i)=>el("div",{className:"card",textContent:["🥇","🥈","🥉"][i]+" "+c.nome+": "+val(c)}))]:[])].filter(Boolean))
@@ -1102,7 +1102,26 @@ function motoSimples(o){const k=new THREE.Group(),rodas=[];
  sombra(k,1.1,2.8);
  const gato=motorista(o.c)||gato3d(o.c);if(!gato.userData.avatar)gato.scale.setScalar(.82);gato.position.set(0,gato.userData.avatar?.35:1.2,.2);k.add(gato);
  k.userData={rodas,chama,gato};return k}
+// no fundo do mar: submarino e capacete de vidro
+function capacete(d){const m=MAT.capacete||(MAT.capacete=(()=>{const c=el("canvas",{width:256,height:256}),x=c.getContext("2d");
+  const q=x.createRadialGradient(128,128,60,128,128,122);q.addColorStop(0,"#bfefff10");q.addColorStop(.75,"#bfefff30");q.addColorStop(1,"#e8fbffb0");x.fillStyle=q;x.beginPath();x.arc(128,128,122,0,7);x.fill();
+  x.lineWidth=6;x.strokeStyle="#eafcff";x.stroke();x.lineCap="round";x.lineWidth=13;x.strokeStyle="#ffffffd0";x.beginPath();x.arc(128,128,98,3.5,4.35);x.stroke();x.lineWidth=7;x.beginPath();x.arc(128,128,98,.55,.9);x.stroke();
+  return new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false})})());
+ const s=new THREE.Sprite(m);s.scale.set(d,d,1);s.renderOrder=3;return s}
+function submarino(o,i){const k=new THREE.Group(),cor=["#ff9f1c","#ff6fb5","#35d0c0","#8f7bff","#ff5a5f","#7ed957"][i%6],helice=new THREE.Group(),giro=new THREE.Group();
+ peca(k,BOLA(),cor,0,1.15,0,1.55,1.05,2.5);peca(k,BOLA(),"#ffd166",0,.75,0,1.4,.55,2.3);
+ for(const l of[-1,1]){for(const z of[-1,.6]){peca(k,BOLA(),"#c9ccd4",l*1.42,1.3,z,.16,.4,.4);peca(k,BOLA(),"#bff3ff",l*1.54,1.3,z,.08,.27,.27,true)}peca(k,CUBO(),cor,l*1.65,.9,1.3,.9,.14,.8)}
+ peca(k,CIL(),"#c9ccd4",1.1,2.4,1.4,.14,1.9,.14);peca(k,CIL(),"#c9ccd4",1.1,3.35,1.15,.17,.6,.17).rotation.x=Math.PI/2;
+ peca(k,CUBO(),cor,0,2.1,2,.16,1,.7);
+ helice.position.set(0,1.15,2.65);helice.rotation.y=Math.PI/2;for(let n=0;n<3;n++){const b=new THREE.Group();b.rotation.x=n*2.094;peca(b,BOLA(),"#ffd166",0,.5,0,.1,.55,.24);giro.add(b)}helice.add(giro);k.add(helice);
+ const chama=new THREE.Group();for(let n=0;n<8;n++){const b=capacete(.35+(n%3)*.25);b.position.set(Math.sin(n*2.3)*.6,1+Math.cos(n*1.7)*.5,3+n*.45);chama.add(b)}chama.visible=false;k.add(chama);
+ sombra(k,1.7,2.6);
+ const gato=motorista(o.c)||gato3d(o.c);
+ if(gato.userData.avatar){const alt=(o.c.nome||"").trim().toLowerCase()==="haru"?2.8:3.5,h=capacete(alt*.74);h.position.set(0,1.2+alt*.69,.45);gato.add(h)}
+ else{gato.scale.setScalar(.82);gato.position.set(0,1.5,.2);const h=capacete(3);h.position.y=1.8;gato.add(h)}
+ k.add(gato);k.userData={rodas:[giro],chama,gato};return k}
 function kart3d(o,i,veic){
+ if(FASES[fase].tema==="mar")return submarino(o,i);
  const tinhoso=(o.c.nome||"").trim().toLowerCase()==="tinhoso";veic=veic||(tinhoso?"moto":"carro");
  if(veic==="moto")return tinhoso?moto(o):motoSimples(o);
  const k=new THREE.Group(),rodas=[],nome="kart-"+["oobi","oodi","ooli","oopi","oozi"][i%5],d=MODELOS[nome],E=3.4;
