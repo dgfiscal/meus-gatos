@@ -1156,7 +1156,7 @@ const nomesJogos=()=>[["petisco","🐟 Caça-petisco"],["corrida","🏎️ Kart"
 function abas(){const b=el("button",{textContent:mudo?"🔇 Sem som":"🔊 Som ligado",onclick:()=>{mudo=!mudo;try{localStorage.setItem("somoff",mudo?"1":"0")}catch(e){}b.textContent=mudo?"🔇 Sem som":"🔊 Som ligado";som("miau")}});return el("div",{className:"row"},el("button",{textContent:"← Jogos",onclick:()=>{passo=1;telaJogo();scrollTo(0,0)}}),b)}
 function telaMenu(){
  app.replaceChildren(el("div",{className:"topo"},el("h1",{textContent:"Brincar 🎮"}),el("div",{textContent:"Toque no jogo para entrar"})),
-  el("div",{className:"grade"},...nomesJogos().map(([k,t])=>el("button",{className:"card",style:"min-height:84px;justify-content:center;font-weight:800",textContent:t,onclick:()=>{modo=k;passo=2;telaJogo();scrollTo(0,0)}}))),
+  el("div",{className:"grade"},...nomesJogos().map(([k,t])=>el("button",{className:"card",style:"min-height:84px;justify-content:center;font-weight:800",textContent:t,onclick:()=>{modo=k;passo=2;kartPasso=1;telaJogo();scrollTo(0,0)}}))),
   el("button",{className:"pri",style:"display:block;width:100%;margin-top:14px;font-size:19px;padding:14px",textContent:"📒 Álbum de figurinhas",onclick:telaAlbum}));
 }
 // álbum: uma figurinha por copa vencida (entre os 3), com o gato que correu
@@ -1172,6 +1172,7 @@ function telaJogo(){
  if(jogando)return;
  if(passo===1)return telaMenu();
  if(EXTRAS[modo])return telaExtra();
+ if(modo==="corrida")return telaKart();
  const corrida=modo==="corrida",chaveRec=c=>corrida?"corrida_"+c.id:c.id,val=c=>recs[chaveRec(c)]||0;
  const rank=cats.filter(val).sort((a,b)=>val(b)-val(a));
  app.replaceChildren(...[el("div",{className:"topo"},el("h1",{textContent:corrida?"Kart de Natal 🏎️":"Caça-petisco 🎮"}),el("div",{textContent:corrida?"Kart da tropa: pegue itens, acerte os rivais e desvie":"🐟 vale 1 · 🦐 vale 2 · 🐭 vale 3 · 🥒 tira uma vida"})),
@@ -1231,8 +1232,38 @@ const GRUPOS=[["🎄 Festival de Natal",[0,1,2,3,4,5]],["🌍 Copa do Mundo",[11
 const grupo=()=>Math.max(0,GRUPOS.findIndex(G=>G[1].includes(copa.n))),trilha=g=>GRUPOS[g][1].flatMap(k=>[0,1,2,3].map(i=>k*4+i));
 const emCurso=n=>{const a=andamento(n);return a&&a.prova<4?a:null};
 // quantas pistas do tema já estão abertas (conta também o que ela já tinha liberado antes)
-const liberadas=g=>{const l=GRUPOS[g][1],c=recs.copa||0,antes=l.reduce((t,k)=>t+(k<c?4:Math.min(4,recs["pistas"+k]||0)),0);
- return Math.min(l.length*4,Math.max(1,antes,recs["tema"+g]||0,recs["pistas"+l[0]]||0,...l.map((k,j)=>emCurso(k)?j*4+emCurso(k).prova+1:0)))};
+const liberadas=g=>{const l=GRUPOS[g][1],antes=l.reduce((t,k)=>t+Math.min(4,recs["pistas"+k]||0),0);
+ return Math.min(l.length*4,Math.max(1,antes,recs["tema"+g]||0,recs["pistas"+l[0]]||0))};
+// telas do kart, uma coisa de cada vez: 1 tema, 2 etapa, 3 pista, 4 gato, 5 veículo
+let kartPasso=1,gatoVez=0;
+function vitrine(c){fase=faseEsc();
+ const tela=el("canvas",{width:720,height:640,style:"width:100%;display:block;border-radius:22px;border:2px solid var(--line);background:radial-gradient(circle at 50% 70%,#2a6a4a,#0a1a12)"}),g=tela.getContext("2d");
+ try{if(!R3){R3=new THREE.WebGLRenderer({antialias:true});R3.setPixelRatio(Math.min(devicePixelRatio,2));R3.setSize(360,520,false)}}catch(e){return el("p",{className:"warn",textContent:"O 3D não carregou. Abra o app de novo."})}
+ let k;const cena=new THREE.Scene(),cam=new THREE.PerspectiveCamera(34,360/520,.1,200),t0=performance.now();
+ cena.background=new THREE.Color("#1d4a36");cena.add(new THREE.HemisphereLight(0xffffff,0x40508a,1));const sol=new THREE.DirectionalLight(0xfff0d0,.6);sol.position.set(5,10,-6);cena.add(sol);
+ const desenha=()=>{if(jogando||(tela.dataset.vivo&&!tela.isConnected))return;if(tela.isConnected)tela.dataset.vivo=1;
+  if(!k){try{k=kart3d({c},cats.indexOf(c),le("veiculo")||veiculoDe(c));cena.add(k)}catch(e){return}}
+  const a=.62+Math.sin((performance.now()-t0)/1400)*.22;const R=k.userData.rodas.length?24:18;cam.position.set(Math.sin(a)*R,R*.38,-Math.cos(a)*R);cam.lookAt(0,2.3,0);k.userData.gato.userData.virar?.(k,cam);
+  R3.render(cena,cam);const im=R3.domElement,f=im.width/360;g.clearRect(0,0,720,640);g.drawImage(im,45*f,130*f,270*f,240*f,0,0,720,640);requestAnimationFrame(desenha)};
+ requestAnimationFrame(desenha);return tela}
+function telaKart(){
+ const g=grupo(),l=GRUPOS[g][1],n=liberadas(g),vai=p=>{kartPasso=p;telaJogo();scrollTo(0,0)},cheio="display:block;width:100%;margin-top:10px;font-size:18px;padding:14px";
+ const topo=(titulo,sub)=>[el("button",{textContent:kartPasso===1?"← Jogos":"← Voltar",onclick:()=>{if(kartPasso===1){passo=1;telaJogo();scrollTo(0,0)}else vai(kartPasso-1)}}),el("div",{className:"topo"},el("h1",{textContent:titulo}),sub&&el("div",{textContent:sub}))];
+ const botao=(texto,fn,o={})=>el("button",{textContent:texto,onclick:fn,style:cheio,...o});
+ let corpo;
+ if(kartPasso===1)corpo=[...topo("Escolha o tema"),...GRUPOS.map(([nome],i)=>botao(nome+(le("trofeu_"+i)?" 🏆":""),()=>{if(i!==g){copa.n=GRUPOS[i][1][0];pistaSel=null}vai(2)})),el("div",{style:"margin-top:14px;text-align:center"},abas().lastChild)];
+ else if(kartPasso===2)corpo=[...topo(GRUPOS[g][0]),...l.map((k,j)=>botao((j*4>=n?"🔒 ":"")+COPAS[k]+(le("fig_"+k)?" 🏆":""),()=>{copa.n=k;pistaSel=Math.max(j*4,Math.min(n-1,j*4+3));vai(3)},{disabled:j*4>=n}))];
+ else if(kartPasso===3){const j=l.indexOf(copa.n);corpo=[...topo(COPAS[copa.n],"Chegue entre os 3 para abrir a próxima."),...[0,1,2,3].map(i=>{const t=j*4+i;return botao((t>=n?"🔒 ":(i+1)+". ")+FASES[copa.n*4+i].nome,()=>{pistaSel=t;guarda("sel"+g,t);vai(4)},{disabled:t>=n})})]}
+ else if(kartPasso===4){gatoVez=(gatoVez+cats.length)%cats.length;const c=cats[gatoVez],cv=el("canvas",{width:300,height:340,style:"width:100%;min-width:0;flex:1"}),x=cv.getContext("2d");x.translate(150,175);gatinho(x,c,0,2.7);
+  const seta=(txt,d)=>el("button",{textContent:txt,ariaLabel:d<0?"Gato anterior":"Próximo gato",style:"font-size:28px;padding:18px 12px;flex:none",onclick:()=>{gatoVez+=d;telaJogo()}});
+  let ini=null;cv.ontouchstart=e=>ini=e.touches[0].clientX;cv.ontouchend=e=>{const d=e.changedTouches[0].clientX-ini;if(Math.abs(d)>40){gatoVez+=d<0?1:-1;telaJogo()}};
+  corpo=[...topo("Quem vai correr?"),el("div",{style:"display:flex;align-items:center;gap:6px"},seta("◀",-1),cv,seta("▶",1)),el("h2",{textContent:c.nome,style:"text-align:center;font-size:28px;margin:6px 0"}),el("p",{className:"mut",style:"text-align:center",textContent:"troféus: "+(recs["corrida_"+c.id]||0)}),botao("Escolher "+c.nome+" ✔",()=>vai(5),{className:"pri"})]}
+ else{const c=cats[gatoVez],tema=FASES[faseEsc()].tema,especial=tema==="mar"?"Aqui é de submarino 🤿":tema==="ceu"?"Aqui é de avião ✈️":null,veic=le("veiculo")||veiculoDe(c);
+  corpo=[...topo(especial||"Carro ou moto?",c.nome+" · "+FASES[faseEsc()].nome),vitrine(c),
+   !especial&&el("div",{style:"display:grid;grid-template-columns:1fr 1fr;gap:8px"},...[["carro","🏎️ Carro"],["moto","🏍️ Moto"]].map(([v,r])=>botao(r,()=>{guarda("veiculo",v);telaJogo()},{className:veic===v?"pri":""}))),
+   botao("🏁 Largar!",()=>comecar(c),{className:"pri"}),
+   botao(le("fantasma")===false?"👻 Fantasma: desligado":"👻 Fantasma: ligado",()=>{guarda("fantasma",le("fantasma")===false);telaJogo()},{style:"display:block;width:100%;margin-top:10px"})]}
+ app.replaceChildren(...corpo.filter(Boolean))}
 const escolhida=()=>{const g=grupo(),n=liberadas(g);return Math.max(0,Math.min(n-1,pistaSel??le("sel"+g)??n-1))};
 const faseEsc=()=>{const t=escolhida();return GRUPOS[grupo()][1][t>>2]*4+t%4};
 function comecar(c){const g=grupo(),t=escolhida(),n=GRUPOS[g][1][t>>2],prova=t%4,a=emCurso(n);guarda("sel"+g,t);copa={n,prova,pts:a&&a.cat===c.id&&a.prova===prova?{...a.pts}:{}};pistaSel=null;fase=n*4+prova;correr(c)}
@@ -1909,7 +1940,7 @@ function correr(eu){
    ...(podioTema?[el("h2",{textContent:"🏆 Pódio final do tema 🏆"}),podio(podioTema,true)]:[]),
    ...(final?[el("h2",{textContent:"Pódio da etapa"}),podio(geral.map(o=>({c:o.c,pts:copa.pts[o.c.id]})),false)]:[]),
    el("h2",{textContent:final?"Classificação da etapa":"Classificação parcial"}),...geral.map((o,i)=>el("div",{className:"card",textContent:(["🥇","🥈","🥉"][i]||(i+1)+"º")+" "+o.c.nome+(o===meu?" (você)":"")+" · "+copa.pts[o.c.id]+" pts"})),aviso,
-   el("div",{className:"row",style:"justify-content:center;flex-wrap:wrap"},segue&&el("button",{className:"pri",textContent:"Próxima pista ▶",onclick:()=>{copa.prova++;fase++;correr(eu)}}),final&&!fimTema&&liberadas(g)>t+1&&el("button",{className:"pri",textContent:"Próxima etapa ▶",onclick:()=>{copa={n:etapas[j+1],prova:0,pts:{}};fase=copa.n*4;correr(eu)}}),!final&&!segue&&el("button",{className:"pri",textContent:"Tentar de novo 🔁",onclick:()=>{copa.pts=antes;correr(eu)}}),final&&el("button",{textContent:"Jogar a etapa de novo",onclick:()=>{pistaSel=j*4;comecar(eu)}}),el("button",{textContent:"Escolher pista",onclick:()=>{pistaSel=null;telaJogo();scrollTo(0,0)}})));
+   el("div",{className:"row",style:"justify-content:center;flex-wrap:wrap"},segue&&el("button",{className:"pri",textContent:"Próxima pista ▶",onclick:()=>{copa.prova++;fase++;correr(eu)}}),final&&!fimTema&&liberadas(g)>t+1&&el("button",{className:"pri",textContent:"Próxima etapa ▶",onclick:()=>{copa={n:etapas[j+1],prova:0,pts:{}};fase=copa.n*4;correr(eu)}}),!final&&!segue&&el("button",{className:"pri",textContent:"Tentar de novo 🔁",onclick:()=>{copa.pts=antes;correr(eu)}}),final&&el("button",{textContent:"Jogar a etapa de novo",onclick:()=>{pistaSel=j*4;comecar(eu)}}),el("button",{textContent:"Escolher pista",onclick:()=>{pistaSel=null;kartPasso=3;telaJogo();scrollTo(0,0)}})));
   scrollTo(0,0)}
  raf=requestAnimationFrame(quadro)
 }
