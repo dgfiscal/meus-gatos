@@ -1718,7 +1718,7 @@ function correr(eu){
   const tema=F.cena[(n+(l>0))%F.cena.length],o=tema==="casa"?lojinha(n+(l>0)*2):tema==="arvore"?pinheiro(n+(l>0)):tema==="boneco"?boneco():tema==="monte"?modelo("snow-pile",9):tema==="trem"?modelo("train-locomotive",10):tema==="doce"?modelo("candy-cane-red",20):tema==="biscoito"?modelo("gingerbread-man",14):tema==="caixas"?modelo("present-b-round",12):tema==="soldado"?modelo("nutcracker",6):tema==="rena"?modelo("reindeer",5):tema==="urso"?ursoPolar(1+(n%3)*.15):tema==="iglu"?iglu():tema==="pinguim"?pinguim():tema==="noel"?noelArte():modelo("sled",9);poe(o,d,l*(15+(n*7%9)))}
 {const m=calcada(X,Y,-200,FIM+1800);MAT.pedra.color.set(T?T.pedra:"#ffffff");lixo.push({geometry:m.geometry,material:{dispose(){}}});cena.add(m)}
  // duendes gigantes passeando pela vila
- const gigantes=[];for(let d=900,n=0;d<FIM;d+=2900,n++){g=T?T.gigante[n%T.gigante.length]():polar?(fase>=POLO+2||n%2?noelArte(1.9):ursoPolar(2)):duende(16);poe(g,d,(n%2?-1:1)*(T||polar?15:11.5));gigantes.push({g,d,l:n%2?-1:1,f:n*1.7})}
+ const gigantes=[];for(let d=900,n=0;fase%4!==3&&d<FIM;d+=2900,n++){g=T?T.gigante[n%T.gigante.length]():polar?(fase>=POLO+2||n%2?noelArte(1.9):ursoPolar(2)):duende(16);poe(g,d,(n%2?-1:1)*(T||polar?15:11.5));gigantes.push({g,d,l:n%2?-1:1,f:n*1.7})}
  for(const l of[-9,9]){const m=muro(X,Y,-200,FIM+1800,l,T?.borda);lixo.push(m);cena.add(m)}
  poe(arcoPet(fase>=POLO?F.nome:"Vila Natalina Pet"),170,0);if(polar)for(let d=600;d<FIM;d+=2400)poe(placaPolo(),d,-13);
  const voo=T?(T.vooArte?T.vooArte():emo(T.voo[0],12)):polar?trenoNoel():null;let presenteNoel=8,vooT=-1,solta=false;if(voo){voo.visible=false;cena.add(voo)}
@@ -1732,13 +1732,13 @@ function correr(eu){
  const arco=new THREE.Mesh(new THREE.PlaneGeometry(18,2.6),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(faixa),side:THREE.DoubleSide}));poe(arco,FIM,0,8.2);
  const todos=cats.map((c,i)=>({c,tinta:TINTA[i%7],d:0,x:-.66+(i%3)*.66,vb:F.rival+34-Math.min(fase,23)*1.9+Math.random()*34,fim:0,f:Math.random()*6})),meu=todos.find(o=>o.c.id===eu.id);
  let fila=0;todos.forEach(o=>{if(o!==meu)o.d=30+(fila++)*16;o.m=kart3d(o,todos.indexOf(o),o===meu?veiculoDe(o.c):null);cena.add(o.m);if(o!==meu){const p=placa(o.c.nome);p.position.y=5.6;const q=carinha(o.c);if(q){q.position.y=1.9;q.scale.x/=p.scale.x;q.scale.y/=p.scale.y;p.add(q);q.center.set(.5,0);q.position.y=.5}o.m.add(p);o.placa=p}});meu.x=0;
- const itens=Array.from({length:Math.floor((FIM-800)/190)},(_,i)=>i%3===1?[-.6,0,.6].map(x=>({d:500+i*190,x,tipo:"caixa"})):i%6===3?[{d:500+i*190,x:[-.6,0,.6][(i+fase)%3],tipo:["presente","boneco","arvore"][(i+fase)%3]}]:[]).flat().map((it,i)=>{const tipo=it.tipo;
+ const itens=Array.from({length:Math.floor((FIM-800)/190)},(_,i)=>i%3===1?[-.6,0,.6].map(x=>({d:500+i*190,x,tipo:"caixa"})):i%6===3||(fase%4===3&&i%12===0&&i)?[{d:500+i*190,x:[-.6,0,.6][(i+fase)%3],tipo:["presente","boneco","arvore"][(i+fase)%3]}]:[]).flat().map((it,i)=>{const tipo=it.tipo;
   const o=tipo==="caixa"?surpresa():T?((j)=>T.obstArte?.[j]?T.obstArte[j]():emo(T.obst[j],3.6))(["presente","boneco","arvore"].indexOf(tipo)):tipo==="presente"?presente():tipo==="boneco"?boneco():arvore(i);if(tipo==="arvore"&&!T)o.scale.setScalar(.4);it.m=poe(o,it.d,it.x*7);return it});
  const viloes=[4200,9800].map((d,i)=>{const it={d,x:0,tipo:"ranzinza",f:i*2,visto:false,usado:false};it.m=poe(T?(T.vilaoArte?T.vilaoArte():emo(T.vilao[0],6.5)):ranzinza(),d,0);itens.push(it);return it});
  for(let d=2600,n=0;d<FIM-900;d+=3600,n++){const x=[0,.6,-.6][(n+fase)%3],m=new THREE.Group(),e=estrela();e.scale.setScalar(1.5);m.add(e);const b=brilho("#ffd166",7);b.position.y=1.8;m.add(b);itens.push({d,x,tipo:"estrelona",usado:false,m:poe(m,d,x*7)})}
  const rec=le("fantasma_"+fase),rastro=[];let fant=null;
  if(rec&&le("fantasma")!==false){const q=carinha(meu.c)||placa(meu.c.nome),b=placa("👻 recorde");fant=new THREE.Group();q.material=q.material.clone();q.material.opacity=.45;q.material.transparent=true;q.material.depthWrite=false;q.scale.multiplyScalar(2.2);q.position.set(0,2.4,0);b.position.y=5.4;fant.add(q,b);fant.visible=false;cena.add(fant)}
- const chefe=fase%4===3?{s:yokiGigante(),d:0,prox:3,visto:false,jogou:0,riu:0,bolas:[]}:null;if(chefe){yokiTexturas();chefe.s.visible=false;cena.add(chefe.s)}
+ const chefe=fase%4===3?{s:yokiGigante(),d:0,prox:3,visto:false,jogou:0,riu:0,bolas:[],caido:0,quedas:0}:null;if(chefe){yokiTexturas();chefe.s.visible=false;cena.add(chefe.s)}
  let poder=0,estrelaRival=20,imune=0;const tingidos=new Set();const aura=[brilho("#ffd166",8),brilho("#ff8fe0",6),brilho("#5ec8ff",6)];aura.forEach(a=>{a.visible=false;meu.m.add(a)});
  const moedas=[],tapetes=[];
  for(let d=750,n=0;d<FIM-400;d+=620,n++){const lat=[-.6,.6,0][(n+fase)%3];for(let i=0;i<4;i++){const m=new THREE.Group();peca(m,geo("moeda",()=>new THREE.TorusGeometry(.6,.2,8,20)),"#ffd166",0,1.2,0,1,1,1,true);poe(m,d+i*32,lat*7);moedas.push({d:d+i*32,x:lat,m,usado:false})}}
@@ -1751,13 +1751,13 @@ function correr(eu){
   cena.add(m);tiros.push({tipo,d,x,dono,m,vida:tipo==="novelo"?30:2.5})}
  function acerta(o){if(o===meu&&(poder>0||imune>0))return;som("acerto");if(o===meu&&escudo<=0)pegas=Math.max(0,pegas-3);const e=pontos(60,()=>[(Math.random()-.5)*2,(Math.random()-.5)*2,(Math.random()-.5)*2],"#ffffff",.7);e.position.copy(o.m.position);e.position.y=2;cena.add(e);estouros.push({e,v:0});if(o===meu){if(escudo>0){avisar("🛡️ Defendeu!");return}imune=2.5;batida=batidaTotal=.45;turbo=0;v=130;navigator.vibrate?.(120)}else{o.tonto=1.8}}
  function usar(){if(t<=0||!item||meu.fim)return;
-  if(item==="turbo")turbo=2.2;else if(item==="escudo")escudo=6;else if(item==="neve")lancar("neve",meu.d+15,px,meu);else lancar("novelo",meu.d-35,px,meu);
+  if(item==="turbo")turbo=2.2;else if(item==="escudo")escudo=6;else if(item==="neve")lancar("neve",meu.d+15,px,meu);else if(chefe?.visto&&chefe.caido<=0)lancar("novelo",meu.d+15,px,meu);else lancar("novelo",meu.d-35,px,meu);
   item=null}
  const neve=pontos(700,()=>[(Math.random()-.5)*60,Math.random()*28,-Math.random()*80],T?T.ar[0]:"#ffffff",T?.confete?.34:.22);cena.add(neve);
  cena.add(pontos(300,()=>[(Math.random()-.5)*800,60+Math.random()*250,-200-Math.random()*200-Math.random()*FIM*.1],"#ffffff",1.6));
  const lua=new THREE.Mesh(BOLA(),new THREE.MeshBasicMaterial({color:"#fff3c4",fog:false}));lua.scale.setScalar(14);cena.add(lua);
  const fogos=[0,1,2].map(k=>{const p=pontos(70,i=>{const a=Math.random()*6.283,b=Math.acos(2*Math.random()-1);return[Math.sin(b)*Math.cos(a),Math.cos(b),Math.sin(b)*Math.sin(a)]},FESTA[k],2.2);cena.add(p);return p});
- cv._kart={meu,todos,moedas,itens,estado:()=>({poder,escudo,acertos})};
+ cv._kart={meu,todos,moedas,itens,chefe,usar:i=>{item=i;usar()},estado:()=>({poder,escudo,acertos})};
  let batidaTotal=1;
  let t=-3,ant=0,v=0,px=0,lado=0,turbo=0,batida=0,contou=4,canta=false,brilha=0;
  const virar=n=>lado=n;
@@ -1783,7 +1783,7 @@ function correr(eu){
    for(const o of tapetes)if(!o.usado&&antes<o.d&&meu.d>=o.d&&Math.abs(o.x-px)<.38){o.usado=true;turbo=Math.max(turbo,o.rampa?1:1.4);som("pulo");if(o.rampa)pulo=1;avisar(o.rampa?"🛷 Salto!":"⏩ Acelera!")}
    // derrapagem: segurar a curva e soltar dá um empurrão
    if(lado!==0&&lado*curva>.25)derrapa+=dt;else{if(derrapa>.8){turbo=Math.max(turbo,.9);avisar("✨ Derrapagem!")}derrapa=0}
-   for(const o of itens)if(!o.usado&&(pulo<=0||o.tipo==="caixa"||o.tipo==="estrelona")&&antes<o.d&&meu.d>=o.d&&Math.abs(o.x-px)<.34){o.usado=true;if(o.tipo==="estrelona"){poder=7;brilha=0;batida=0;avisar("⭐ Estrela do poder!")}else if(o.tipo==="caixa"){if(!item){item=["neve","neve","turbo","novelo","escudo"][Math.floor(Math.random()*5)];avisar({neve:"❄️ Bola de neve!",turbo:"🚀 Turbo!",novelo:"🧶 Novelo!",escudo:"🛡️ Escudo!"}[item])}}else if(escudo<=0&&poder<=0&&imune<=0){imune=2.5;if(o.tipo==="ranzinza"){pegas=0;avisar("😾 Roubou suas moedas!")}batida=batidaTotal=.45;turbo=0;v=130;navigator.vibrate?.(90)}}
+   for(const o of itens)if(!o.usado&&(pulo<=0||o.tipo==="caixa"||o.tipo==="estrelona")&&antes<o.d&&meu.d>=o.d&&Math.abs(o.x-px)<.34){o.usado=true;if(o.tipo==="estrelona"){poder=7;brilha=0;batida=0;avisar("⭐ Estrela do poder!")}else if(o.tipo==="caixa"){if(!item){item=(chefe?["neve","neve","neve","novelo","novelo","turbo","escudo"]:["neve","neve","turbo","novelo","escudo"])[Math.floor(Math.random()*(chefe?7:5))];avisar({neve:"❄️ Bola de neve!",turbo:"🚀 Turbo!",novelo:"🧶 Novelo!",escudo:"🛡️ Escudo!"}[item])}}else if(escudo<=0&&poder<=0&&imune<=0){imune=2.5;if(o.tipo==="ranzinza"){pegas=0;avisar("😾 Roubou suas moedas!")}batida=batidaTotal=.45;turbo=0;v=130;navigator.vibrate?.(90)}}
    if(meu.d>=FIM)meu.fim=t}
   const conta=t<0?Math.ceil(-t):0;if(conta<contou){contou=conta;som(conta?"bip":"vai")}
   motor(v,canta&&!meu.fim);
@@ -1813,7 +1813,9 @@ function correr(eu){
   // de vez em quando um rival que vem atrás revida
   ataque-=dt;if(t>0&&ataque<=0){const r=todos.filter(o=>o!==meu&&!o.fim&&meu.d-o.d>40&&meu.d-o.d<900);if(r.length){const o=r[Math.floor(Math.random()*r.length)];lancar("neve",Math.max(o.d,meu.d-260),px,o);avisar("⚠️ "+o.c.nome+" atacou!")}ataque=Math.max(9,13-fase*.2)+Math.random()*5}
   for(let i=tiros.length-1;i>=0;i--){const b=tiros[i],antes=b.d;b.vida-=dt;
-   if(b.tipo==="neve"){b.d+=650*dt;if(b.dono===meu){const a=todos.filter(o=>o!==meu&&!o.fim&&o.d>b.d-10).sort((a,c)=>a.d-c.d)[0];if(a)b.x+=(a.x-b.x)*Math.min(1,dt*7)}}
+   if(b.tipo==="neve"){b.d+=650*dt;if(b.dono===meu){const a=todos.filter(o=>o!==meu&&!o.fim&&o.d>b.d-10).sort((a,c)=>a.d-c.d)[0];if(a&&!(chefe?.visto&&chefe.caido<=0))b.x+=(a.x-b.x)*Math.min(1,dt*7)}}
+   if(chefe?.visto&&chefe.caido<=0&&b.dono===meu&&b.d>meu.d&&chefe.d<FIM+90){const yx=(chefe.cx||0)/7;b.x+=(yx-b.x)*Math.min(1,dt*5);
+    if(b.d>=chefe.d-8&&Math.abs(b.x-yx)<.45){chefe.caido=3.5;chefe.quedas++;chefe.riu=0;chefe.jogou=0;b.vida=0;som("acerto");navigator.vibrate?.(60);avisar("💥 Derrubou o Yoki! ("+chefe.quedas+"x)");const e=pontos(70,()=>[(Math.random()-.5)*4,Math.random()*3,(Math.random()-.5)*4],"#ffd166",.8);e.position.copy(chefe.s.position);e.position.y+=6;cena.add(e);estouros.push({e,v:0})}}
    const alvo=todos.find(o=>o!==b.dono&&!o.fim&&Math.abs(o.x-b.x)<.34&&(b.tipo==="neve"?antes<=o.d&&b.d>=o.d:Math.abs(o.d-b.d)<14));
    if(alvo){acerta(alvo);if(b.dono===meu&&alvo!==meu){acertos++;avisar("💥 Acertou "+alvo.c.nome+"!")}}
    if(alvo||b.vida<=0){cena.remove(b.m);tiros.splice(i,1)}else{b.m.position.set(X(b.d)+b.x*7,Y(b.d),-b.d*.1);b.m.rotation.y=t*6}}
@@ -1828,9 +1830,13 @@ function correr(eu){
   // o gigante caminha de um lado pro outro na calçada, avançando devagar
   for(const o of gigantes){const d=o.d+Math.sin(t*.35+o.f)*220;o.g.userData.d=d;o.g.position.set(X(d)+o.l*(11.5+Math.sin(t*.8+o.f)*1.5),Y(d),-d*.1);o.g.userData.poses&&passada(o.g,t*.8+o.f)}
   if(chefe&&t>0){
-   if(!chefe.visto&&meu.d>2200){chefe.visto=true;avisar("😼 Chefão Yoki! Desvie dos novelos!")}
-   if(chefe.visto){chefe.d=Math.min(FIM+90,meu.d+230);const anda=chefe.d<FIM+90,vai=Math.sin(t*.7),cx2=vai*5;
-    chefe.jogou-=dt;chefe.riu-=dt;
+   if(!chefe.visto&&meu.d>2200){chefe.visto=true;avisar("😼 Chefão Yoki! Desvie dos novelos e acerte ele!")}
+   const sm=chefe.s.material;
+   if(chefe.caido>0){chefe.caido-=dt;const q=Math.min(1,(3.5-chefe.caido)*3.5),lado=chefe.cx<0?-1:1;chefe.d+=150*dt;yokiPose(chefe.s,"p1",15);chefe.s.center.set(.5,.5);sm.rotation=-lado*q*1.55;chefe.s.visible=chefe.s.visible&&chefe.d>meu.d+60;
+    chefe.s.position.set(X(chefe.d)+chefe.cx+lado*q*(10-Math.abs(chefe.cx)),Y(chefe.d)+7.5-q*(7.5-chefe.s.scale.x/2),-chefe.d*.1);
+    if(chefe.caido<=0){sm.rotation=0;chefe.s.center.set(.5,0);chefe.prox=2.5;avisar("😼 O Yoki levantou!")}}
+   else if(chefe.visto){chefe.d=Math.min(FIM+90,meu.d+230);const anda=chefe.d<FIM+90,vai=Math.sin(t*.7),cx2=vai*5;
+    chefe.cx=cx2;chefe.jogou-=dt;chefe.riu-=dt;
     const pose=chefe.riu>0?"ri":chefe.jogou>0?"joga":chefe.prox<1.1&&meu.d<FIM-700?"segura":anda?["p1","p3","p4"][Math.floor(t*6)%3]:"ri";
     yokiPose(chefe.s,pose,pose==="segura"?20:19,pose[0]==="p"&&Math.cos(t*.7)<0);
     chefe.s.position.set(X(chefe.d)+cx2,Y(chefe.d),-chefe.d*.1);
