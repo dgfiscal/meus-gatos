@@ -1340,8 +1340,31 @@ function aviao(o){const k=new THREE.Group(),[a,b]=corVeic(o),helice=new THREE.Gr
  sombra(k,3,2.4);
  const gato=motorista(o.c)||gato3d(o.c);if(!gato.userData.avatar){gato.scale.setScalar(.82);gato.position.set(0,1.5,.2)}k.add(gato);
  k.userData={rodas:[giro],chama,gato};return k}
-function moto(o){const k=new THREE.Group(),fogo=[],g=new THREE.Group();
- const vista=(n,alt)=>{const im=IMG_MOTO[n],m=MAT["moto"+n]||(MAT["moto"+n]=(()=>{const t=new THREE.Texture(laranja(im));t.minFilter=THREE.LinearFilter;t.needsUpdate=true;R3?.initTexture?.(t);const s=new THREE.SpriteMaterial({map:t,alphaTest:.05});esvoacar(s,CAPAS[n],RODAS[n]);return s})());return{m,w:alt*(im.width||1)/(im.height||1),alt}};
+// a mesma moto pintada para os outros gatos: tira o Tinhoso de cima, pinta na cor do gato e senta ele
+const MOTOVAZIA={tras:[[[0,0],[214,0],[214,150],[186,150],[186,172],[28,172],[28,150],[0,150]],[[0,175],[36,175],[36,292],[0,292]],[[178,175],[214,175],[214,292],[178,292]]],
+ frente:[[[0,0],[289,0],[289,122],[0,122]],[[66,122],[224,122],[224,166],[180,166],[178,180],[122,180],[120,166],[66,166]],[[22,246],[90,246],[90,372],[22,372]],[[212,246],[268,246],[268,372],[212,372]]],
+ dir:[[[75,0],[260,0],[260,110],[283,128],[283,148],[240,165],[234,200],[228,240],[196,232],[176,214],[140,196],[112,188],[112,104],[75,100]]],
+ esq:[[[165,0],[345,0],[345,112],[312,112],[308,180],[298,190],[262,196],[240,226],[204,232],[182,214],[186,192],[200,180],[198,122],[172,135],[170,115],[182,90]]],
+ diagd:[[[70,0],[215,0],[215,100],[236,118],[252,130],[250,150],[215,158],[200,176],[232,200],[228,232],[195,240],[180,220],[170,206],[122,190],[125,115],[70,108]]],
+ diage:[[[115,0],[280,0],[280,112],[225,112],[208,140],[210,190],[182,200],[168,236],[140,242],[100,228],[90,200],[110,186],[140,170],[96,162],[88,132],[120,115],[110,90]]]};
+const BANCO={tras:[108,205],frente:[145,200],dir:[185,215],esq:[245,200],diagd:[160,212],diage:[182,212]},FOLGA=90;
+function pintaMoto(c,cor){const g=c.getContext("2d"),q=g.getImageData(0,0,c.width,c.height),p=q.data,n=parseInt(cor.slice(1),16),R=n>>16,V=n>>8&255,A=n&255;
+ for(let i=0;i<p.length;i+=4){const r=p[i],v=p[i+1],az=p[i+2],mx=Math.max(r,v,az),mn=Math.min(r,v,az);if(mx!==r||mx<50||(mx-mn)/mx<.6)continue;const h=60*(v-az)/(mx-mn);if(h<16&&h>-30){const f=(mx-mn)/190,w=mn*.7;p[i]=Math.min(255,R*f+w);p[i+1]=Math.min(255,V*f+w);p[i+2]=Math.min(255,A*f+w)}}
+ g.putImageData(q,0,0)}
+function desenhoGato(id,v){const i={tras:PILOTO[id],frente:IMG[id]&&IMG[id].c,dir:PERFIL[0][id],esq:PERFIL[1][id],diagd:PERFIL[2][id],diage:PERFIL[3][id]}[v];return i&&i.complete&&i.naturalWidth?i:null}
+function motoDoGato(id,v,cor){const im=IMG_MOTO[v],g_=desenhoGato(id,v),c=el("canvas",{width:im.width,height:im.height+FOLGA}),g=c.getContext("2d");
+ const m=el("canvas",{width:im.width,height:im.height}),x=m.getContext("2d");x.drawImage(im,0,0);x.globalCompositeOperation="destination-out";for(const l of MOTOVAZIA[v]){x.beginPath();l.forEach(([a,b],j)=>j?x.lineTo(a,b):x.moveTo(a,b));x.fill()}x.globalCompositeOperation="source-over";pintaMoto(m,cor);
+ const f={tras:.78,frente:.64,dir:.72,esq:.72,diagd:.77,diage:.77}[v]+(id==="haru"?.1:0),h=Math.round(g_.height*f),alt=id==="haru"?178:215,larg=alt*g_.width/h,[bx,by]=BANCO[v];
+ // fundo escuro onde estavam as pernas, e o banco por cima da barra do gato
+ const fecha=(l,cor)=>{g.fillStyle=cor;g.beginPath();l.forEach(([a,b],j)=>j?g.lineTo(a,b+FOLGA):g.moveTo(a,b+FOLGA));g.fill()},FUNDO={dir:[[115,185],[238,178],[236,240],[185,245],[130,225]],esq:[[182,180],[305,185],[290,228],[235,245],[188,232]],diagd:[[118,170],[220,160],[232,238],[180,245],[130,215]],diage:[[95,160],[210,170],[200,235],[140,248],[95,225]]}[v];
+ if(FUNDO)fecha(FUNDO,"#24120f");
+ if(v==="tras"){g.strokeStyle="#3a2a26";g.lineWidth=9;g.beginPath();g.moveTo(26,160+FOLGA);g.lineTo(188,160+FOLGA);g.stroke()}
+ g.drawImage(g_,0,0,g_.width,h,bx-larg/2,by+FOLGA-alt,larg,alt);
+ if(v!=="frente"){g.fillStyle="#2b1712";g.beginPath();g.ellipse(bx,by+FOLGA,v==="tras"?52:46,9,0,0,7);g.fill()}
+ g.drawImage(m,0,FOLGA);return c}
+const temMoto=o=>{const id=(o.c.nome||"").trim().toLowerCase();return id==="tinhoso"||["tras","frente","dir","esq","diagd","diage"].every(v=>desenhoGato(id,v))};
+function moto(o){const id=(o.c.nome||"").trim().toLowerCase(),dono=id==="tinhoso",k=new THREE.Group(),fogo=[],g=new THREE.Group();
+ const vista=(n,alt)=>{const im=IMG_MOTO[n],chave="moto"+(dono?"":id)+n,sobe=dono?1:(im.height+FOLGA)/im.height,m=MAT[chave]||(MAT[chave]=(()=>{const t=new THREE.Texture(dono?laranja(im):motoDoGato(id,n,corVeic(o)[0]));t.minFilter=THREE.LinearFilter;t.needsUpdate=true;R3?.initTexture?.(t);const s=new THREE.SpriteMaterial({map:t,alphaTest:.05}),rod=RODAS[n];esvoacar(s,CAPAS[n],[...rod.slice(0,2).map(r=>[r[0],r[1]/sobe,r[2],r[3]/sobe]),rod[2]]);s.customProgramCacheKey=()=>"moto"+n+(dono?"t":"g");return s})());return{m,w:alt*(im.width||1)/(im.height||1),alt:alt*sobe}};
  const tras=vista("tras",5),fr=vista("frente",5.4),lados=[vista("dir",4.6),vista("esq",4.6)],diag=[vista("diagd",5),vista("diage",5)];
  const q=new THREE.Sprite(tras.m);q.center.set(.5,0);let atual=tras;
  const mostrar=v=>{atual=v;q.material=v.m;q.scale.set(v.w,v.alt,1)};mostrar(tras);g.add(q);
@@ -1388,7 +1411,7 @@ function kart3d(o,i,veic){
  if(FASES[fase].tema==="mar")return submarino(o,i);
  if(FASES[fase].tema==="ceu")return aviao(o);
  const tinhoso=(o.c.nome||"").trim().toLowerCase()==="tinhoso";veic=veic||(tinhoso?"moto":"carro");
- if(veic==="moto")return tinhoso?moto(o):motoSimples(o);
+ if(veic==="moto")return temMoto(o)?moto(o):motoSimples(o);
  const k=new THREE.Group(),rodas=[],nome="kart-"+["oobi","oodi","ooli","oopi","oozi"][i%5],d=MODELOS[nome],E=3.4;
  const carro=new THREE.Group();carro.rotation.y=Math.PI;carro.scale.setScalar(E);k.add(carro);const lata=malha(nome);lata.material=pintaCarro(corVeic(o));carro.add(lata);
  for(const l of[-1,1])peca(k,CUBO(),corVeic(o)[1],l*.45,1.25,2.2,.22,.9,.22);peca(k,CUBO(),corVeic(o)[1],0,1.75,2.25,2.3,.16,.55);
@@ -1731,7 +1754,7 @@ function correr(eu){
  const faixa=el("canvas",{width:512,height:64}),fg=faixa.getContext("2d");for(let i=0;i<32;i++)for(let j=0;j<4;j++){fg.fillStyle=(i+j)%2?"#111":"#fff";fg.fillRect(i*16,j*16,16,16)}fg.fillStyle="#c62f3b";fg.fillRect(150,8,212,48);fg.fillStyle="#fff";fg.font="bold 36px system-ui";fg.textAlign="center";fg.fillText("CHEGADA",256,46);
  const arco=new THREE.Mesh(new THREE.PlaneGeometry(18,2.6),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(faixa),side:THREE.DoubleSide}));poe(arco,FIM,0,8.2);
  const todos=cats.map((c,i)=>({c,tinta:TINTA[i%7],d:0,x:-.66+(i%3)*.66,vb:F.rival+34-Math.min(fase,23)*1.9+Math.random()*34,fim:0,f:Math.random()*6})),meu=todos.find(o=>o.c.id===eu.id);
- let fila=0;todos.forEach(o=>{if(o!==meu)o.d=30+(fila++)*16;o.m=kart3d(o,todos.indexOf(o),o===meu?veiculoDe(o.c):null);cena.add(o.m);if(o!==meu){const p=placa(o.c.nome);p.position.y=5.6;const q=carinha(o.c);if(q){q.position.y=1.9;q.scale.x/=p.scale.x;q.scale.y/=p.scale.y;p.add(q);q.center.set(.5,0);q.position.y=.5}o.m.add(p);o.placa=p}});meu.x=0;
+ let fila=0;todos.forEach(o=>{if(o!==meu)o.d=30+(fila++)*16;o.m=kart3d(o,todos.indexOf(o),o===meu?veiculoDe(o.c):veiculoDe(meu.c)==="moto"?"moto":null);cena.add(o.m);if(o!==meu){const p=placa(o.c.nome);p.position.y=5.6;const q=carinha(o.c);if(q){q.position.y=1.9;q.scale.x/=p.scale.x;q.scale.y/=p.scale.y;p.add(q);q.center.set(.5,0);q.position.y=.5}o.m.add(p);o.placa=p}});meu.x=0;
  const itens=Array.from({length:Math.floor((FIM-800)/190)},(_,i)=>i%3===1?[-.6,0,.6].map(x=>({d:500+i*190,x,tipo:"caixa"})):i%6===3||(fase%4===3&&i%12===0&&i)?[{d:500+i*190,x:[-.6,0,.6][(i+fase)%3],tipo:["presente","boneco","arvore"][(i+fase)%3]}]:[]).flat().map((it,i)=>{const tipo=it.tipo;
   const o=tipo==="caixa"?surpresa():T?((j)=>T.obstArte?.[j]?T.obstArte[j]():emo(T.obst[j],3.6))(["presente","boneco","arvore"].indexOf(tipo)):tipo==="presente"?presente():tipo==="boneco"?boneco():arvore(i);if(tipo==="arvore"&&!T)o.scale.setScalar(.4);it.m=poe(o,it.d,it.x*7);return it});
  const viloes=[4200,9800].map((d,i)=>{const it={d,x:0,tipo:"ranzinza",f:i*2,visto:false,usado:false};it.m=poe(T?(T.vilaoArte?T.vilaoArte():emo(T.vilao[0],6.5)):ranzinza(),d,0);itens.push(it);return it});
@@ -1815,7 +1838,7 @@ function correr(eu){
   for(let i=tiros.length-1;i>=0;i--){const b=tiros[i],antes=b.d;b.vida-=dt;
    if(b.tipo==="neve"){b.d+=650*dt;if(b.dono===meu){const a=todos.filter(o=>o!==meu&&!o.fim&&o.d>b.d-10).sort((a,c)=>a.d-c.d)[0];if(a&&!(chefe?.visto&&chefe.caido<=0))b.x+=(a.x-b.x)*Math.min(1,dt*7)}}
    if(chefe?.visto&&chefe.caido<=0&&b.dono===meu&&b.d>meu.d&&chefe.d<FIM+90){const yx=(chefe.cx||0)/7;b.x+=(yx-b.x)*Math.min(1,dt*5);
-    if(b.d>=chefe.d-8&&Math.abs(b.x-yx)<.45){chefe.caido=3.5;chefe.quedas++;chefe.riu=0;chefe.jogou=0;b.vida=0;som("acerto");navigator.vibrate?.(60);avisar("💥 Derrubou o Yoki! ("+chefe.quedas+"x)");const e=pontos(70,()=>[(Math.random()-.5)*4,Math.random()*3,(Math.random()-.5)*4],"#ffd166",.8);e.position.copy(chefe.s.position);e.position.y+=6;cena.add(e);estouros.push({e,v:0})}}
+    if(b.d>=chefe.d-8&&Math.abs(b.x-yx)<.45){chefe.caido=3.5;chefe.quedas++;chefe.riu=0;chefe.jogou=0;b.vida=0;som("acerto");navigator.vibrate?.(60);avisar("🧶 Yoki enrolado na lã! ("+chefe.quedas+"x)");const e=pontos(70,()=>[(Math.random()-.5)*4,Math.random()*3,(Math.random()-.5)*4],"#ffd166",.8);e.position.copy(chefe.s.position);e.position.y+=6;cena.add(e);estouros.push({e,v:0})}}
    const alvo=todos.find(o=>o!==b.dono&&!o.fim&&Math.abs(o.x-b.x)<.34&&(b.tipo==="neve"?antes<=o.d&&b.d>=o.d:Math.abs(o.d-b.d)<14));
    if(alvo){acerta(alvo);if(b.dono===meu&&alvo!==meu){acertos++;avisar("💥 Acertou "+alvo.c.nome+"!")}}
    if(alvo||b.vida<=0){cena.remove(b.m);tiros.splice(i,1)}else{b.m.position.set(X(b.d)+b.x*7,Y(b.d),-b.d*.1);b.m.rotation.y=t*6}}
@@ -1832,8 +1855,8 @@ function correr(eu){
   if(chefe&&t>0){
    if(!chefe.visto&&meu.d>2200){chefe.visto=true;avisar("😼 Chefão Yoki! Desvie dos novelos e acerte ele!")}
    const sm=chefe.s.material;
-   if(chefe.caido>0){chefe.caido-=dt;const q=Math.min(1,(3.5-chefe.caido)*3.5),lado=chefe.cx<0?-1:1;chefe.d+=150*dt;yokiPose(chefe.s,"p1",15);chefe.s.center.set(.5,.5);sm.rotation=-lado*q*1.55;chefe.s.visible=chefe.s.visible&&chefe.d>meu.d+60;
-    chefe.s.position.set(X(chefe.d)+chefe.cx+lado*q*(10-Math.abs(chefe.cx)),Y(chefe.d)+7.5-q*(7.5-chefe.s.scale.x/2),-chefe.d*.1);
+   if(chefe.caido>0){chefe.caido-=dt;const q=Math.min(1,(3.5-chefe.caido)*3),lado=chefe.cx<0?-1:1;chefe.d+=215*dt;yokiPose(chefe.s,"preso",13);chefe.s.center.set(.5,0);sm.rotation=(1-q)*lado*2.4;chefe.s.visible=chefe.s.visible&&chefe.d>meu.d+60;
+    chefe.s.position.set(X(chefe.d)+chefe.cx+lado*q*(7.5-Math.abs(chefe.cx)),Y(chefe.d)+(1-q)*6,-chefe.d*.1);
     if(chefe.caido<=0){sm.rotation=0;chefe.s.center.set(.5,0);chefe.prox=2.5;avisar("😼 O Yoki levantou!")}}
    else if(chefe.visto){chefe.d=Math.min(FIM+90,meu.d+230);const anda=chefe.d<FIM+90,vai=Math.sin(t*.7),cx2=vai*5;
     chefe.cx=cx2;chefe.jogou-=dt;chefe.riu-=dt;
