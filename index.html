@@ -193,13 +193,11 @@ addEventListener("visibilitychange",()=>{if(!document.hidden)return;motorOff();
  try{AC?.close()}catch(e){}AC=null});
 function som(n,x){if(mudo)return;try{ligaSom();SONS[n]?.(x)}catch(e){}}
 const EXTRAS={
- telhado:{nome:"🏠 Pula-telhado",titulo:"Pula-telhado de Natal 🏠",regra:"Toque para pular (toque de novo no ar para o pulo duplo). Pegue os presentes e não caia nem bata na chaminé.",quem:"Quem vai pular?",rodar:pulaTelhado},
  memoria:{nome:"🧠 Memória",titulo:"Memória dos gatos 🧠",regra:"Ache todos os pares antes do tempo acabar.",quem:"Quem vai jogar?",rodar:memoria},
  derruba:{nome:"🐾 Derruba",titulo:"Derruba tudo 🐾",regra:"Dê patadas nos enfeites, faça combo e pare quando aparecer 👀. Não encoste na árvore 🎄.",quem:"Quem vai aprontar?",rodar:derrubaTudo},
  combina:{nome:"🧩 Trio Miau",titulo:"Trio Miau 🧩",regra:"Junte os gatos pedidos antes das jogadas acabarem. 4 iguais viram 🚀 e 5 viram 🌟: toque neles para usar o poder.",semGato:true,rodar:combina},
  procura:{nome:"😼 Ajude o Tinhoso",titulo:"Ajude o Tinhoso 😼",regra:"Arraste a bagunça, ache o gato escondido e toque nele. Acordar o gato errado custa 5 segundos.",quem:"Quem ele vai atormentar?",rodar:procura},
  presente:{nome:"🎁 Gato no Presente",titulo:"Gato no Presente 🎁",regra:"Toque nos gatos que pulam das caixas. No pepino, nunca!",semGato:true,rodar:jogoPresente},
- maestro:{nome:"🎵 Miado Maestro",titulo:"Miado Maestro 🎵",regra:"Escute os miados e repita na mesma ordem.",semGato:true,rodar:jogoMaestro},
  arvore:{nome:"🎄 Árvore do Caos",titulo:"Árvore do Caos 🎄",regra:"Empilhe presentes e gatos sem derrubar. O Tinhoso vai sabotar.",semGato:true,rodar:jogoTorre},
  monta:{nome:"🧱 Monta-Gatos",titulo:"Monta-Gatos 🧱",regra:"Encaixe as peças de carinhas e complete linhas. Toque na tela para girar.",semGato:true,rodar:jogoMonta},
  ratos:{nome:"🐀 Caça-Ratos",titulo:"Bonde Caça-Ratos 🐀",regra:"Corra pelos telhados pegando ratos. Os 6 começam juntos e quem cai não volta. No fim sai o pódio de quem pegou mais.",quem:"Quem vai liderar o bonde?",rodar:jogoRatos}};
