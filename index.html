@@ -139,6 +139,11 @@ let BASE;try{BASE=JSON.parse(localStorage.getItem(CHAVE))}catch(e){}
 BASE=BASE||semente;
 // correção: o Sushi é laranja e branco (vale para quem já tinha os dados salvos)
 if(BASE.gatos?.sushi?.cor==="Laranja"){BASE.gatos.sushi.cor="Laranja e branco";try{localStorage.setItem(CHAVE,JSON.stringify(BASE))}catch(e){}}
+// Viagem no Tempo saiu de dentro de Aventura: leva junto só o que já estava aberto
+{const r=BASE.recordes=BASE.recordes||{};
+ if(!r.viagem){const v=k=>r[k]?.pts||0,antes=[6,7,8,17,18,21,22,23].reduce((t,k)=>t+Math.min(4,v("pistas"+k)),0),n=Math.min(32,Math.max(antes,v("tema2"),v("pistas6"))),q=i=>Math.max(0,Math.min(4,n-i)),muda=q(20)+q(28);
+  if(muda){r.tema2={pts:n-muda};r.tema10={pts:muda}}
+  r.viagem={pts:1};try{localStorage.setItem(CHAVE,JSON.stringify(BASE))}catch(e){}}}
 function gravar(nome,mudar){const antes=JSON.stringify(BASE);mudar(BASE[nome]=BASE[nome]||{});
  try{localStorage.setItem(CHAVE,JSON.stringify(BASE))}catch(e){BASE=JSON.parse(antes);return Promise.reject(e)}
  avisar(nome);return Promise.resolve()}
@@ -1309,14 +1314,14 @@ const FASES=[
 const POLO=20;
 FASES.forEach((f,i)=>f.rival=Math.round(192+i*2.4));
 const TINTA=["#e5384b","#ffb703","#2fbf71","#3a86ff","#b15cff","#ff6fb5","#00c2c7"];
-const COPAS=["Estrela ⭐","Aurora 🌌","Sino 🔔","Rena 🦌","Noel 🎅","Polo 🐻‍❄️","Mar 🐙","Doces 🍭","Espaço 🚀","Bagunça 🧶","Telhados 🌙","Japão 🇯🇵","Brasil 🇧🇷","Quênia 🇰🇪","Egito 🇪🇬","França 🇫🇷","Halloween 🎃","Parque 🎢","Aviação ✈️","Terror 🧛","Folclore 1 🌪️","Expedição 🧭","Passeio 🍕","Túnel do Tempo ⏳","Folclore 2 🔥","Folclore 3 🌕","China 🇨🇳","Índia 🇮🇳","Tailândia 🇹🇭","Coreia do Sul 🇰🇷","Itália 🇮🇹","Grécia 🇬🇷","Inglaterra 💂","Espanha 🇪🇸","México 🇲🇽","Peru 🇵🇪","Estados Unidos 🇺🇸","Argentina 🇦🇷","Marrocos 🇲🇦","África do Sul 🇿🇦","Madagascar 🇲🇬","Austrália 🇦🇺","Nova Zelândia 🇳🇿","Fiji 🇫🇯","Samoa 🇼🇸","Papua-Nova Guiné 🇵🇬"],PONTOS=[10,8,6,4,3,2,1];
+const COPAS=["Estrela ⭐","Aurora 🌌","Sino 🔔","Rena 🦌","Noel 🎅","Polo 🐻‍❄️","Mar 🐙","Doces 🍭","Espaço 🚀","Bagunça 🧶","Telhados 🌙","Japão 🇯🇵","Brasil 🇧🇷","Quênia 🇰🇪","Egito 🇪🇬","França 🇫🇷","Halloween 🎃","Parque 🎢","Aviação ✈️","Terror 🧛","Folclore 1 🌪️","Expedição 🧭","Passeio 🍕","Túnel do Tempo ⏳","Folclore 2 🔥","Folclore 3 🌕","China 🇨🇳","Índia 🇮🇳","Tailândia 🇹🇭","Coreia do Sul 🇰🇷","Itália 🇮🇹","Grécia 🇬🇷","Inglaterra 💂","Espanha 🇪🇸","México 🇲🇽","Peru 🇵🇪","Estados Unidos 🇺🇸","Argentina 🇦🇷","Marrocos 🇲🇦","África do Sul 🇿🇦","Madagascar 🇲🇬","Austrália 🇦🇺","Nova Zelândia 🇳🇿","Fiji 🇫🇯","Samoa 🇼🇸","Papua-Nova Guiné 🇵🇬","Piratas 🏴‍☠️","Medieval 🏰","Festas 🎉","Datas Especiais 💝"],PONTOS=[10,8,6,4,3,2,1];
 let copa={n:0,prova:0,pts:{}};
 // pista escolhida, andamento da copa e veículo ficam guardados no aparelho
 let pistaSel=null;
 const guarda=(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}},le=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 const andamento=n=>le("andando_"+n),veiculoDe=c=>le("veiculo")||((c.nome||"").trim().toLowerCase()==="tinhoso"?"moto":"carro");
 // cada tema é uma trilha só; a cada 4 pistas fecha uma etapa, com pódio e troféu
-const GRUPOS=[["🎄 Festival de Natal",[0,1,2,3,4,5]],["🌏 Ásia",[11,26,27,28,29]],["🚀 Aventura",[6,7,8,17,18,21,22,23]],["🎃 Halloween e Terror",[16,19]],["🌪️ Folclore",[20,24,25]],["🏠 Casa dos Gatos",[9,10]],["🌍 Europa",[15,30,31,32,33]],["🌎 América",[12,34,35,36,37]],["🌍 África",[13,14,38,39,40]],["🌏 Oceania",[41,42,43,44,45]]];
+const GRUPOS=[["🎄 Festival de Natal",[0,1,2,3,4,5]],["🌏 Ásia",[11,26,27,28,29]],["🚀 Aventura",[6,7,8,17,18,22,46]],["🎃 Halloween e Terror",[16,19]],["🌪️ Folclore",[20,24,25]],["🏠 Casa dos Gatos",[9,10]],["🌍 Europa",[15,30,31,32,33]],["🌎 América",[12,34,35,36,37]],["🌍 África",[13,14,38,39,40]],["🌏 Oceania",[41,42,43,44,45]],["⏳ Viagem no Tempo",[21,23,47]],["🎉 Comemorativas",[48,49]]];
 const MUNDO=[1,6,7,8,9];
 const grupo=()=>Math.max(0,GRUPOS.findIndex(G=>G[1].includes(copa.n))),trilha=g=>GRUPOS[g][1].flatMap(k=>[0,1,2,3].map(i=>k*4+i));
 const emCurso=n=>{const a=andamento(n);return a&&a.prova<4?a:null};
@@ -1342,7 +1347,7 @@ function telaKart(){
  let corpo;
  const tema=i=>botao(GRUPOS[i][0]+(le("trofeu_"+i)?" 🏆":""),()=>{if(i!==g){copa.n=GRUPOS[i][1][0];pistaSel=null}noMundo=false;vai(2)});
  if(kartPasso===1&&noMundo)corpo=[...topo("Copa do Mundo 🌍","Escolha o continente"),...MUNDO.map(tema)];
- else if(kartPasso===1)corpo=[...topo("Escolha o tema"),tema(0),botao("🌍 Copa do Mundo"+(MUNDO.some(i=>le("trofeu_"+i))?" 🏆":""),()=>{noMundo=true;telaJogo();scrollTo(0,0)}),...[2,3,4,5].map(tema),el("div",{style:"margin-top:14px;text-align:center"},abas().lastChild)];
+ else if(kartPasso===1)corpo=[...topo("Escolha o tema"),tema(0),botao("🌍 Copa do Mundo"+(MUNDO.some(i=>le("trofeu_"+i))?" 🏆":""),()=>{noMundo=true;telaJogo();scrollTo(0,0)}),...[11,10,2,3,4,5].map(tema),el("div",{style:"margin-top:14px;text-align:center"},abas().lastChild)];
  else if(kartPasso===2)corpo=[...topo(GRUPOS[g][0]),...l.map((k,j)=>botao((j*4>=n?"🔒 ":"")+COPAS[k]+(le("fig_"+k)?" 🏆":""),()=>{copa.n=k;pistaSel=Math.max(j*4,Math.min(n-1,j*4+3));vai(3)},{disabled:j*4>=n}))];
  else if(kartPasso===3){const j=l.indexOf(copa.n);corpo=[...topo(COPAS[copa.n],"Chegue entre os 3 para abrir a próxima."),...[0,1,2,3].map(i=>{const t=j*4+i;return botao((t>=n?"🔒 ":(i+1)+". ")+FASES[copa.n*4+i].nome,()=>{pistaSel=t;guarda("sel"+g,t);vai(4)},{disabled:t>=n})})]}
  else if(kartPasso===4){gatoVez=(gatoVez+cats.length)%cats.length;const c=cats[gatoVez],cv=el("canvas",{width:300,height:340,style:"width:100%;min-width:0;flex:1"}),x=cv.getContext("2d");x.translate(150,175);gatinho(x,c,0,2.7);
@@ -1679,7 +1684,7 @@ function chapeu(tipo,d){const g=figura("chapeu-"+tipo,240,170,d,d*.71,(x,bola,fo
  else if(tipo==="coroa"){forma("#ffc933",62,140,54,50,94,92,120,30,146,92,186,50,178,140);for(const[a,c]of[[92,"#d7263d"],[120,"#1668e3"],[148,"#35d07f"]])bola(a,120,10,c)}
  else{forma("#5ec8ff",70,140,120,14,170,140);for(const[a,b,c]of[[108,70,"#ffd166"],[134,104,"#ff4d5e"],[100,116,"#35d07f"]])bola(a,b,9,c);bola(120,16,14,"#ff6fb5")}});
  const s=g.children[0];g.remove(s);s.center.set(.5,.2);s.renderOrder=4;return s}
-const FANTASIA={japao:"hachimaki",brasil:"penas",safari:"explorador",egito:"farao",paris:"boina",halloween:"bruxa",parque:"festa",italia:"chef",mexico:"sombrero",castelo:"coroa",transilvania:"bruxa",folclore:"penas",faroeste:"explorador"};
+const FANTASIA={japao:"hachimaki",brasil:"penas",safari:"explorador",egito:"farao",paris:"boina",halloween:"bruxa",parque:"festa",italia:"chef",mexico:"sombrero",castelo:"coroa",transilvania:"bruxa",folclore:"penas",faroeste:"explorador",torneio:"coroa",trono:"coroa",carnaval:"penas",criancas:"festa",junina:"festa"};
 // ---- folclore e terror: personagens desenhados ----
 const FOLK=(()=>{
  const boneco=(k,larg,alt,d)=>()=>figura("folk-"+k,200,260,larg,alt,(x,bola,forma)=>{
@@ -1877,6 +1882,43 @@ TEMAS.samoa={cena:["🌴", "🌺", "🛖", "🐠", "🔥"].map(e=>fixo(e,6)),pos
 copaTema("samoa",[["Praia de Lalomanu", ["#3a7ac8", "#9ad4f4", "#fff4d0"], ["#e0c890", "#c9b481"], 1.1, 3], ["Cachoeira Encantada", ["#5a9ad0", "#f8c8d8", "#fff6e8"], ["#e0c890", "#c9b481"], 1.3, 6], ["Fossa To Sua", ["#4a2a6a", "#e0705a", "#ffd08a"], ["#e0c890", "#c9b481"], 1.5, 9], ["Festa do Fogo", ["#06092a", "#23357a", "#8a7ad0"], ["#e0c890", "#c9b481"], 1.6, 12]]);
 TEMAS.papua={cena:["🌴", "🦜", "🌿", "🛶", "🌺"].map(e=>fixo(e,6)),poste:fixo("🪶",3),enfeite:["🪶", "🌺", "🌿", "🥁"],gigante:["🌋", "🌴"].map(e=>fixo(e,15)),marco:fixo("🌋",14),obst:["🪵", "🥥", "🪨"],vilao:["🐊", "o crocodilo"],voo:["🦜", "A ave-do-paraíso"],borda:["#d7263d", "#1a1a1a"],pedra:"#d8c0a0",pico:"#3a3a5a",ar:["#fff3c0",1],semMonte:1};
 copaTema("papua",[["Selva das Aves-do-Paraíso", ["#3a7ac8", "#9ad4f4", "#fff4d0"], ["#8a6a40", "#7c5f39"], 1.1, 3], ["Rio Sepik", ["#5a9ad0", "#f8c8d8", "#fff6e8"], ["#8a6a40", "#7c5f39"], 1.3, 6], ["Vulcão de Rabaul", ["#4a2a6a", "#e0705a", "#ffd08a"], ["#8a6a40", "#7c5f39"], 1.5, 9], ["Recife Escondido", ["#06092a", "#23357a", "#8a7ad0"], ["#8a6a40", "#7c5f39"], 1.6, 12]]);
+// Piratas, Medieval e Comemorativas: um cenário por pista
+TEMAS.porto={cena:["🛖", "⛵", "🌴", "🛢️", "⚓"].map(e=>fixo(e,6)),poste:fixo("⚓",3),enfeite:["⚓", "🪙", "🦜", "🐟"],gigante:["⛵", "⚓"].map(e=>fixo(e,14)),marco:fixo("⛵",15),obst:["🛢️", "⚓", "🪵"],vilao:["🏴‍☠️", "o pirata"],voo:["🦜", "O papagaio"],borda:["#7a3a1a", "#f2d79a"],pedra:"#d8c0a0",pico:"#2a2a4a",ar:["#fff3c0",1],semMonte:1,semFogos:1};
+copaTema("porto",[["Porto dos Corsários",["#1a5a9a", "#7ac8e8", "#fff0c8"],["#b9986a", "#a8895f"],1.1,3]]);
+TEMAS.ilha={cena:["🌴", "💰", "🦀", "🌴", "🗺️"].map(e=>fixo(e,6)),poste:fixo("💎",3),enfeite:["💎", "🪙", "🐚", "🗝️"],gigante:["🌴", "💰"].map(e=>fixo(e,14)),marco:fixo("🌴",15),obst:["🥥", "🦀", "🪨"],vilao:["🦀", "o caranguejo"],voo:["🦜", "O papagaio"],borda:["#1f7a46", "#ffd166"],pedra:"#d8c0a0",pico:"#2a2a4a",ar:["#fff3c0",1],semMonte:1,semFogos:1};
+copaTema("ilha",[["Ilha do Tesouro",["#0a7ab0", "#8fe0e8", "#fff6d0"],["#f0d8a0", "#d8c290"],1.4,5]]);
+TEMAS.fantasmanavio={cena:["🏴‍☠️", "👻", "⛵", "🏮", "💀"].map(e=>fixo(e,6)),poste:fixo("💀",3),enfeite:["💀", "🕯️", "⚓", "👻"],gigante:["⛵", "👻"].map(e=>fixo(e,14)),marco:fixo("⛵",15),obst:["🛢️", "💀", "⚓"],vilao:["👻", "o capitão fantasma"],voo:["🦇", "O morcego"],borda:["#35d07f", "#10161c"],pedra:"#d8c0a0",pico:"#2a2a4a",ar:["#fff3c0",1],semMonte:1,semFogos:1};
+copaTema("fantasmanavio",[["Navio Fantasma",["#000308", "#0a2a3a", "#3a8a7a"],["#3a4a52", "#323f46"],1.6,8]]);
+TEMAS.caverna={cena:["💰", "🪨", "💎", "🔥", "🗝️"].map(e=>fixo(e,6)),poste:fixo("🪙",3),enfeite:["🪙", "💎", "👑", "🪙"],gigante:["💰", "👑"].map(e=>fixo(e,14)),marco:fixo("💰",15),obst:["🪨", "💰", "🗝️"],vilao:["🏴‍☠️", "o pirata"],voo:["🦇", "O morcego"],borda:["#ffc933", "#3a2412"],pedra:"#d8c0a0",pico:"#2a2a4a",ar:["#fff3c0",1],semMonte:1,semFogos:1};
+copaTema("caverna",[["Caverna das Moedas",["#070310", "#2a1a3a", "#8a5a2a"],["#6a5240", "#5d4838"],1.8,9]]);
+TEMAS.vilamedieval={cena:["🛖", "🐎", "⛪", "🌳", "🛒"].map(e=>fixo(e,6)),poste:fixo("🌾",3),enfeite:["🌾", "🍞", "🐓", "🌷"],gigante:["⛪", "🏰"].map(e=>fixo(e,14)),marco:fixo("⛪",15),obst:["🛢️", "🪵", "🌾"],vilao:["🐓", "o galo bravo"],voo:["🕊️", "A pomba"],borda:["#8a5a2b", "#f2e2c0"],pedra:"#d8c0a0",pico:"#2a2a4a",ar:["#fff3c0",1],semMonte:1,semFogos:1};
+copaTema("vilamedieval",[["Vila Medieval",["#3a7ac8", "#a8d8f0", "#fff0d0"],["#a89878", "#978866"],1.1,3]]);
+TEMAS.torneio={cena:["🚩", "🐎", "🛡️", "🎪", "🤺"].map(e=>fixo(e,6)),poste:fixo("🛡️",3),enfeite:["🛡️", "⚔️", "🏵️", "👑"],gigante:["🏰", "🎪"].map(e=>fixo(e,14)),marco:fixo("🏰",15),obst:["🛡️", "🪵", "🛢️"],vilao:["🤺", "o cavaleiro rival"],voo:["🦅", "A águia"],borda:["#d7263d", "#ffd166"],pedra:"#d8c0a0",pico:"#2a2a4a",ar:["#fff3c0",1],semMonte:1};
+copaTema("torneio",[["Torneio Real",["#2a4a9a", "#8ab0f0", "#ffe0c0"],["#7aa850", "#6c9746"],1.3,4]]);
+TEMAS.florestamagica={cena:["🌳", "🍄", "🧙", "🌲", "🦌"].map(e=>fixo(e,6)),poste:fixo("🍄",3),enfeite:["🍄", "✨", "🌿", "🦋"],gigante:["🌳", "🧙"].map(e=>fixo(e,14)),marco:fixo("🌳",15),obst:["🪵", "🍄", "🪨"],vilao:["🐺", "o lobo"],voo:["🦉", "A coruja"],borda:["#7b3fc4", "#8dffd0"],pedra:"#d8c0a0",pico:"#2a2a4a",ar:["#fff3c0",1],semMonte:1,semFogos:1};
+copaTema("florestamagica",[["Floresta Encantada",["#0a1a2a", "#1a5a5a", "#c8ffb0"],["#3a7a4a", "#32693f"],1.6,7]]);
+TEMAS.trono={cena:["👑", "🕯️", "🛡️", "🏺", "⚔️"].map(e=>fixo(e,6)),poste:fixo("👑",3),enfeite:["👑", "💎", "🌹", "🕯️"],gigante:["👑", "🏰"].map(e=>fixo(e,14)),marco:fixo("👑",15),obst:["🏺", "🛡️", "🪑"],vilao:["🃏", "o bobo da corte"],voo:["🐲", "O dragãozinho"],borda:["#ffc933", "#5a1030"],pedra:"#d8c0a0",pico:"#2a2a4a",ar:["#fff3c0",1],semMonte:1,semFogos:1};
+copaTema("trono",[["Sala do Trono",["#1a0614", "#5a1030", "#ffb060"],["#8a1f2f", "#7a1a29"],1.7,2]]);
+TEMAS.carnaval={cena:["🎭", "💃", "🥁", "🕺", "🎊"].map(e=>fixo(e,6)),poste:fixo("🎭",3),enfeite:["🎭", "🎊", "🪩", "🎺"],gigante:["🎭", "🥁"].map(e=>fixo(e,14)),marco:fixo("🎭",15),obst:["🥁", "🎺", "🪘"],vilao:["🤡", "o palhaço"],voo:["🎈", "O balão"],borda:["#ffdf00", "#e8307a"],pedra:"#d8c0a0",pico:"#2a2a4a",ar:["#fff3c0",1],semMonte:1};
+copaTema("carnaval",[["Carnaval",["#12062e", "#6a1a96", "#ff8fc0"],["#5a3a9a", "#4e3286"],1.2,3]]);
+TEMAS.pascoa={cena:["🐰", "🥚", "🌷", "🧺", "🌳"].map(e=>fixo(e,6)),poste:fixo("🥚",3),enfeite:["🥚", "🌷", "🍫", "🥕"],gigante:["🐰", "🍫"].map(e=>fixo(e,14)),marco:fixo("🐰",15),obst:["🥚", "🥕", "🧺"],vilao:["🐰", "o coelho fujão"],voo:["🦋", "A borboleta"],borda:["#c77dff", "#fff3b0"],pedra:"#d8c0a0",pico:"#2a2a4a",ar:["#fff3c0",1],semMonte:1,semFogos:1};
+copaTema("pascoa",[["Páscoa",["#6ab0e8", "#d8f0ff", "#ffe8f4"],["#a8d878", "#97c46c"],1.3,5]]);
+TEMAS.junina={cena:["🎪", "🔥", "🌽", "🪗", "🛖"].map(e=>fixo(e,6)),poste:fixo("🌽",3),enfeite:["🌽", "🎏", "🍿", "🥜"],gigante:["🔥", "🎪"].map(e=>fixo(e,14)),marco:fixo("🔥",15),obst:["🪵", "🌽", "🔥"],vilao:["🐐", "o bode"],voo:["🎈", "O balão"],borda:["#d7263d", "#ffd166"],pedra:"#d8c0a0",pico:"#2a2a4a",ar:["#fff3c0",1],semMonte:1};
+copaTema("junina",[["Festa Junina",["#050a2a", "#1f2a6a", "#ff9a4a"],["#b9804a", "#a87242"],1.5,4]]);
+TEMAS.criancas={cena:["🎠", "🎈", "🧸", "🛝", "🪁"].map(e=>fixo(e,6)),poste:fixo("🍭",3),enfeite:["🍭", "🪀", "⚽", "🎲"],gigante:["🎠", "🧸"].map(e=>fixo(e,14)),marco:fixo("🎠",15),obst:["🧸", "⚽", "🧱"],vilao:["🤹", "o malabarista"],voo:["🪁", "A pipa"],borda:["#ff4d5e", "#5ec8ff"],pedra:"#d8c0a0",pico:"#2a2a4a",ar:["#fff3c0",1],semMonte:1};
+copaTema("criancas",[["Dia das Crianças",["#3a90e0", "#a8e0ff", "#fff6c0"],["#7ac860", "#6cb354"],1.6,6]]);
+TEMAS.reveillon={cena:["🎆", "🌴", "🥂", "🌊", "🎇"].map(e=>fixo(e,6)),poste:fixo("✨",3),enfeite:["✨", "🥂", "🐚", "🌼"],gigante:["🎆", "🌴"].map(e=>fixo(e,14)),marco:fixo("🎆",15),obst:["🥂", "🐚", "🪨"],vilao:["🧨", "o rojão"],voo:["🎆", "O fogo de artifício"],borda:["#ffffff", "#ffd166"],pedra:"#d8c0a0",pico:"#2a2a4a",ar:["#fff3c0",1],semMonte:1};
+copaTema("reveillon",[["Réveillon",["#000000", "#0a1040", "#4a2a8a"],["#f0e8d0", "#d8d0ba"],1.2,3]]);
+TEMAS.maes={cena:["💐", "🌷", "🏡", "🌸", "🧺"].map(e=>fixo(e,6)),poste:fixo("🌹",3),enfeite:["🌹", "💝", "🌷", "🍰"],gigante:["💐", "🏡"].map(e=>fixo(e,14)),marco:fixo("💐",15),obst:["💐", "🎁", "🫖"],vilao:["🐝", "a abelha"],voo:["🦋", "A borboleta"],borda:["#e8307a", "#fff6f8"],pedra:"#d8c0a0",pico:"#2a2a4a",ar:["#fff3c0",1],semMonte:1,semFogos:1};
+copaTema("maes",[["Dia das Mães",["#7a4a9a", "#ffb0c8", "#fff0e0"],["#e8b8c8", "#d4a6b5"],1.3,4]]);
+TEMAS.namorados={cena:["💘", "🌹", "🍫", "💌", "🕯️"].map(e=>fixo(e,6)),poste:fixo("❤️",3),enfeite:["❤️", "🌹", "💌", "🍫"],gigante:["💝", "🌹"].map(e=>fixo(e,14)),marco:fixo("💝",15),obst:["🎁", "🌹", "🍫"],vilao:["💔", "o coração partido"],voo:["🕊️", "A pomba"],borda:["#d7263d", "#ffd1e0"],pedra:"#d8c0a0",pico:"#2a2a4a",ar:["#fff3c0",1],semMonte:1};
+copaTema("namorados",[["Dia dos Namorados",["#2a0620", "#a81850", "#ff9ab0"],["#c85878", "#b44f6c"],1.5,5]]);
+TEMAS.diadogato={cena:["🐈", "🧶", "📦", "🐟", "🐈‍⬛"].map(e=>fixo(e,6)),poste:fixo("🐟",3),enfeite:["🐟", "🧶", "🐾", "🥛"],gigante:["🐈", "🏆"].map(e=>fixo(e,14)),marco:fixo("🐈",15),obst:["📦", "🧶", "🥫"],vilao:["🐕", "o cachorro"],voo:["🐦", "O passarinho"],borda:["#2fbf71", "#fff3b0"],pedra:"#d8c0a0",pico:"#2a2a4a",ar:["#fff3c0",1],semMonte:1};
+copaTema("diadogato",[["Dia do Gato",["#102a5a", "#3a8ab0", "#ffe0a0"],["#8ac8a8", "#7ab496"],1.8,7]]);
+Object.assign(TEMAS.porto,{marco:pose("navio",18,"🚢")});Object.assign(TEMAS.fantasmanavio,{marco:pose("navio",18,"🚢")});
+Object.assign(TEMAS.vilamedieval,{marco:foto("encantado",22,"🏰")});Object.assign(TEMAS.torneio,{cena:[pose("cavaleiro",6,"🤺"),fixo("🚩",6),fixo("🐎",5.5),fixo("🎪",8),fixo("🛡️",5)],marco:foto("encantado",22,"🏰")});
+Object.assign(TEMAS.florestamagica,{cena:[fixo("🌳",10),fixo("🍄",5),pose("mago",6.5,"🧙"),fixo("🌲",9),fixo("🦌",6)]});
+Object.assign(TEMAS.carnaval,{gigante:[pose("carnaval",14,"🎭"),fixo("🎭",11)],marco:pose("carnaval",17,"🎭"),confete:1});
 // enfeita a pista de uma copa temática
 function cenarioTema(T,poe,FIM){
  for(let n=0,d=-100;d<FIM+1400;n++,d+=110)for(const l of[-1,1]){if(n%2===0)poe(T.poste(),d+55,l*9.9);else poe(emo(T.enfeite[(n+(l>0)*3)%T.enfeite.length],3.2),d+25,l*11.8);
