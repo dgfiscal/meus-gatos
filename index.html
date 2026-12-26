@@ -1165,9 +1165,9 @@ function figurinha(n){const c=figGato(n),cv=el("canvas",{width:200,height:260,st
  const q=g.createLinearGradient(0,0,0,260);(c?F.ceu:["#222","#333","#444"]).forEach((k,i)=>q.addColorStop(i/2,k));g.fillStyle=q;g.fillRect(0,0,200,260);g.textAlign="center";g.textBaseline="middle";
  if(c){g.fillStyle=F.neve[0];g.fillRect(0,190,200,70);g.font="56px system-ui";g.fillText(COPAS[n].split(" ").pop(),158,46);g.save();g.translate(100,160);gatinho(g,c,0,2.3,true);g.restore()}else{g.fillStyle="#888";g.font="bold 90px system-ui";g.fillText("?",100,120)}
  g.fillStyle="#000a";g.fillRect(0,214,200,46);g.fillStyle="#ffd166";g.font="bold 19px system-ui";g.fillText("Copa "+COPAS[n],100,229,190);g.fillStyle="#fff";g.font="15px system-ui";g.fillText(c?c.nome:"ainda trancada",100,249,190);return cv}
-function telaAlbum(){const tem=COPAS.filter((_,i)=>figGato(i)).length;
- app.replaceChildren(el("button",{textContent:"← Jogos",onclick:()=>{passo=1;telaJogo();scrollTo(0,0)}}),el("div",{className:"topo"},el("h1",{textContent:"Álbum 📒"}),el("div",{textContent:tem+" de "+COPAS.length+" figurinhas. Termine uma copa entre os 3 para ganhar a dela."})),
-  el("div",{style:"display:grid;grid-template-columns:repeat(3,1fr);gap:8px"},...COPAS.map((_,i)=>figurinha(i))));scrollTo(0,0)}
+function telaAlbum(){const tem=COPAS.filter((_,i)=>i!==19&&figGato(i)).length;
+ app.replaceChildren(el("button",{textContent:"← Jogos",onclick:()=>{passo=1;telaJogo();scrollTo(0,0)}}),el("div",{className:"topo"},el("h1",{textContent:"Álbum 📒"}),el("div",{textContent:tem+" de "+(COPAS.length-1)+" figurinhas. Termine uma copa entre os 3 para ganhar a dela."})),
+  el("div",{style:"display:grid;grid-template-columns:repeat(3,1fr);gap:8px"},...COPAS.map((_,i)=>i).filter(i=>i!==19).map(i=>figurinha(i))));scrollTo(0,0)}
 function telaJogo(){
  if(jogando)return;
  if(passo===1)return telaMenu();
@@ -1181,9 +1181,8 @@ function telaJogo(){
   corrida&&el("h2",{textContent:"Escolha a copa"}),
   corrida&&el("div",{className:"row",style:"justify-content:center;flex-wrap:wrap"},...GRUPOS.find(g=>g[1].includes(copa.n))[1].map(i=>el("button",{className:copa.n===i?"pri":"",textContent:COPAS[i],onclick:()=>{copa.n=i;pistaSel=null;telaJogo()}}))),
   corrida&&el("h2",{textContent:"Escolha a pista"}),
-  corrida&&copa.n===20&&el("p",{style:"text-align:center",textContent:"4 pistas seguidas, com a turma do folclore. É só escolher o gato e ir! 🌪️"}),
-  corrida&&copa.n!==20&&el("div",{style:"display:grid;grid-template-columns:1fr 1fr;gap:8px"},...FASES.slice(copa.n*4,copa.n*4+4).map((f,i)=>el("button",{className:provaEscolhida()===i?"pri":"",disabled:i>=abertas(copa.n),textContent:(i>=abertas(copa.n)?"🔒 ":(i+1)+". ")+f.nome,onclick:()=>{pistaSel=i;telaJogo()}}))),
-  corrida&&el("p",{className:"mut",style:"text-align:center",textContent:copa.n===20?"Os pontos das 4 corridas somam no final.":"Chegue entre os 3 primeiros para abrir a próxima pista."}),
+   corrida&&el("div",{style:"display:grid;grid-template-columns:1fr 1fr;gap:8px"},...PROVAS(copa.n).map(x=>FASES[x]).map((f,i)=>el("button",{className:provaEscolhida()===i?"pri":"",disabled:i>=abertas(copa.n),textContent:(i>=abertas(copa.n)?"🔒 ":(i+1)+". ")+f.nome,onclick:()=>{pistaSel=i;telaJogo()}}))),
+  corrida&&el("p",{className:"mut",style:"text-align:center",textContent:"Chegue entre os 3 primeiros para abrir a próxima pista."}),
   corrida&&el("h2",{textContent:copa.n===6?"Aqui é de submarino 🤿":copa.n===18?"Aqui é de avião ✈️":"Carro ou moto?"}),
   corrida&&copa.n!==6&&copa.n!==18&&el("div",{className:"row",style:"justify-content:center"},...[["carro","🏎️ Carro"],["moto","🏍️ Moto"]].map(([v,r])=>el("button",{className:le("veiculo")===v?"pri":"",style:"flex:1",textContent:r,onclick:()=>{guarda("veiculo",v);telaJogo()}}))),
   corrida&&el("button",{style:"display:block;width:100%;margin-top:10px",textContent:le("fantasma")===false?"👻 Fantasma do recorde: desligado":"👻 Fantasma do recorde: ligado",onclick:()=>{guarda("fantasma",le("fantasma")===false);telaJogo()}}),
@@ -1221,16 +1220,17 @@ const FASES=[
 const POLO=20;
 FASES.forEach((f,i)=>f.rival=Math.round(192+i*2.4));
 const TINTA=["#e5384b","#ffb703","#2fbf71","#3a86ff","#b15cff","#ff6fb5","#00c2c7"];
-const COPAS=["Estrela ⭐","Aurora 🌌","Sino 🔔","Rena 🦌","Noel 🎅","Polo 🐻‍❄️","Mar 🐙","Doces 🍭","Espaço 🚀","Bagunça 🧶","Telhados 🌙","Japão 🌸","Brasil 🎉","Safári 🦁","Egito 🐫","Paris 🥐","Halloween 🎃","Parque 🎢","Aviação ✈️","Terror 🧛","Folclore 🌪️","Expedição 🧭","Passeio 🍕","Túnel do Tempo ⏳"],PONTOS=[10,8,6,4,3,2,1];
+const COPAS=["Estrela ⭐","Aurora 🌌","Sino 🔔","Rena 🦌","Noel 🎅","Polo 🐻‍❄️","Mar 🐙","Doces 🍭","Espaço 🚀","Bagunça 🧶","Telhados 🌙","Japão 🌸","Brasil 🎉","Safári 🦁","Egito 🐫","Paris 🥐","Halloween e Terror 🎃","Parque 🎢","Aviação ✈️","Terror 🧛","Folclore 1 🌪️","Expedição 🧭","Passeio 🍕","Túnel do Tempo ⏳","Folclore 2 🔥","Folclore 3 🌕"],PONTOS=[10,8,6,4,3,2,1];
 let copa={n:0,prova:0,pts:{}};
 // pista escolhida, andamento da copa e veículo ficam guardados no aparelho
 let pistaSel=null;
 const guarda=(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}},le=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 const andamento=n=>le("andando_"+n),veiculoDe=c=>le("veiculo")||((c.nome||"").trim().toLowerCase()==="tinhoso"?"moto":"carro");
-const GRUPOS=[["🎄 Festival de Natal",[0,1,2,3,4,5]],["🌍 Copa do Mundo",[11,12,13,14,15]],["🚀 Aventura",[6,7,8,17,18,21,22,23]],["🎃 Halloween e Terror",[16,19]],["🌪️ Folclore",[20]],["🏠 Casa dos Gatos",[9,10]]];
-const abertas=n=>Math.min(4,Math.max(1,recs["pistas"+n]||0,n<(recs.copa||0)?4:0,(andamento(n)?.prova||0)+1));
-const provaEscolhida=()=>Math.min(abertas(copa.n)-1,(copa.n===20?null:pistaSel)??andamento(copa.n)?.prova??0);
-function comecar(c){const prova=provaEscolhida(),a=andamento(copa.n);copa={n:copa.n,prova,pts:a&&a.cat===c.id&&a.prova===prova?{...a.pts}:{}};pistaSel=null;fase=copa.n*4+prova;correr(c)}
+const GRUPOS=[["🎄 Festival de Natal",[0,1,2,3,4,5]],["🌍 Copa do Mundo",[11,12,13,14,15]],["🚀 Aventura",[6,7,8,17,18,21,22,23]],["🎃 Halloween e Terror",[16]],["🌪️ Folclore",[20,24,25]],["🏠 Casa dos Gatos",[9,10]]];
+const PROVAS=n=>n===16?[64,65,66,67,76,77,78,79]:[0,1,2,3].map(i=>n*4+i);
+const abertas=n=>{const c=recs.copa||0,ja=n===16?(c>19?8:c>16?5:(recs.pistas19||0)>1?4+recs.pistas19:0):n<c?4:0;return Math.min(PROVAS(n).length,Math.max(1,recs["pistas"+n]||0,ja,(andamento(n)?.prova||0)+1))};
+const provaEscolhida=()=>Math.min(abertas(copa.n)-1,pistaSel??andamento(copa.n)?.prova??0);
+function comecar(c){const prova=provaEscolhida(),a=andamento(copa.n);copa={n:copa.n,prova,pts:a&&a.cat===c.id&&a.prova===prova?{...a.pts}:{}};pistaSel=null;fase=PROVAS(copa.n)[prova];correr(c)}
 let fase=0;
 // ---- kart 3D ----
 let R3=null;const GEO={},MAT={};
@@ -1391,7 +1391,7 @@ function kart3d(o,i,veic){
  d.rodas.forEach((r,j)=>{const m=malha(nome+j,r);m.position.set(...r.t);carro.add(m);rodas.push(m)});
  sombra(k,1.7,2.3);
  const chama=new THREE.Group();for(const l of[-1,1]){peca(chama,CONE(),"#ff9f1c",l*.5,.8,2.2,.26,1.4,.26,true).rotation.x=Math.PI/2;const f=brilho("#ff8a1f",2.6);f.position.set(l*.5,.8,2.4);chama.add(f)}chama.visible=false;k.add(chama);
- const gato=motorista(o.c)||gato3d(o.c);if(!gato.userData.avatar){gato.scale.setScalar(.82);gato.position.set(0,.85,.3)}const fant=FANTASIA[FASES[fase].tema];if(fant&&gato.userData.avatar){const alt=(o.c.nome||"").trim().toLowerCase()==="haru"?2.8:3.5,h=chapeu(fant,alt*.6);h.position.set(0,1.2+alt*.86,.45);gato.add(h)}
+ const gato=motorista(o.c)||gato3d(o.c);if(!gato.userData.avatar){gato.scale.setScalar(.82);gato.position.set(0,.85,.3)}const fant=FANTASIA[FASES[fase].tema.startsWith("f_")?"folclore":FASES[fase].tema];if(fant&&gato.userData.avatar){const alt=(o.c.nome||"").trim().toLowerCase()==="haru"?2.8:3.5,h=chapeu(fant,alt*.6);h.position.set(0,1.2+alt*.86,.45);gato.add(h)}
  k.add(gato);k.userData={rodas,chama,gato};return k}
 function placa(txt){const c=el("canvas",{width:256,height:64}),g=c.getContext("2d");g.font="bold 36px system-ui";g.textAlign="center";g.textBaseline="middle";g.lineWidth=7;g.strokeStyle="#000";g.strokeText(txt,128,32);g.fillStyle="#fff";g.fillText(txt,128,32);const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c)}));s.scale.set(5,1.25,1);return s}
 const ARVORES=["tree-decorated-snow","tree-snow-a","tree-decorated","tree-snow-b"];
@@ -1637,6 +1637,21 @@ const TEMAS={
  mercado:{cena:[foto("prateleira",9,"🛒"),fixo("🥫",6),fixo("🐟",5),fixo("🧺",5),fixo("🍗",4.5),foto("prateleira",8,"📦")],poste:fixo("🏷️",3),enfeite:["🥫","🍗","🐟","🥛"],gigante:[fixo("🥫",14),fixo("🛒",12)],marco:foto("prateleira",17,"🏪"),obst:["🥫","📦","🥛"],vilao:["🧹","a vassoura do gerente"],voo:["🎈","O balão de oferta"],borda:["#e0621c","#ffffff"],pedra:"#d8dde6",ar:["#ffffff",0],semMonte:1,semFogos:1},
  faroeste:{cena:[pose("saloon",11,"🛖"),fixo("🐎",5.5),pose("cactus",8,"🌵"),pose("carroca",7,"🛞"),fixo("🤠",5),fixo("🌵",7)],poste:fixo("🏮",3),enfeite:["🤠","🐴","🌵","💰"],gigante:[pose("cactus",16,"🌵"),pose("saloon",15,"🛖")],marco:pose("trem",15,"🚂"),obst:["🌵","🛢️","🪨"],vilao:["🐍","a cascavel"],voo:["🦅","A águia"],borda:["#8a4a22","#f2c879"],pedra:"#d8925a",ar:["#ffd9a0",0],semBandeira:1,obstArte:[pose("cactus",4,"🌵"),null,null]},
  gelo:{cena:[fixo("🧊",5),pose("mamute",8,"🦣"),pose("caverna",11,"🏔️"),pose("pinguins",6,"🐧"),fixo("🧊",8),fixo("🦌",6)],poste:fixo("❄️",3),enfeite:["❄️","🦴","🧊","🐟"],gigante:[pose("mamute",16,"🦣"),pose("dentes",12,"🐅")],marco:pose("caverna",18,"🦣"),obst:["🧊","🪨","🦴"],vilao:["🐅","o dentes-de-sabre"],voo:["🦉","A coruja-das-neves"],borda:["#5ec8ff","#ffffff"],pedra:"#bfe6ff",pico:"#3a5a8a",ar:["#ffffff",0],semFogos:1,semBandeira:1,vilaoArte:pose("dentes",5.5,"🐅")}};
+// uma pista para cada personagem do folclore, com o cenário dele
+const grande=(f,k=1.8)=>()=>{const g=f();g.scale.multiplyScalar(k);return g},mato=(a=11,r="🌴")=>foto("arvore",a,r);
+const lenda=(k,o)=>{const p=FOLK[k];TEMAS["f_"+(k==="vitoria"?"iara":k)]={...TEMAS.folclore,cena:[p,...o.cena.slice(0,3),p,...o.cena.slice(3)],gigante:[grande(p),...(o.gigante||[])],marco:grande(p,2),...o.mais}};
+lenda("saci",{cena:[mato(12),fixo("🍄",4),fixo("🌪️",6),mato(10,"🌳"),fixo("🌿",4)],gigante:[fixo("🌪️",14)],mais:{enfeite:["🍃","🍄","🌿","🪈"],obst:["🪵","🍄","🪨"],vilao:["🌪️","o redemoinho do Saci"],borda:["#d7263d","#2f8f3a"],pico:"#0f3a2a"}});
+lenda("iara",{cena:[FOLK.vitoria,fixo("🐟",4),mato(10),FOLK.vitoria,fixo("🐚",3.5)],gigante:[grande(FOLK.vitoria)],mais:{poste:fixo("🫧",2.6),enfeite:["🐚","🐟","🌺","💧"],obst:["🐚","🪨","🐸"],vilao:["🐊","o jacaré"],voo:["🐦","A garça"],borda:["#00a8c8","#d8fff4"],pico:"#0b4a5a",ar:["#cdfaff",1]}});
+lenda("boitata",{cena:[fixo("🔥",5),mato(10,"🌳"),fixo("🔥",3.5),fixo("🪵",4),fixo("🔥",6)],gigante:[fixo("🔥",14)],mais:{poste:fixo("🔥",3.4),enfeite:["🔥","🪵","🌿","✨"],obst:["🔥","🪵","🪨"],vilao:["🔥","a bola de fogo"],voo:["🦉","A coruja"],borda:["#ff6a00","#2a0a06"],pico:"#1c0f18",ar:["#ff9f4a",1],semFogos:1}});
+lenda("boi",{cena:[fixo("🎈",6),fixo("💃",6),fixo("🪘",4.5),fixo("🕺",6),fixo("🎊",4)],gigante:[fixo("🎈",13)],mais:{poste:fixo("🎊",3.4),enfeite:["🥁","🎊","🌽","🎀"],obst:["🥁","🌽","🎁"],vilao:["🐓","o galo"],voo:["🎈","O balão"],borda:["#d7263d","#ffd166"],confete:1}});
+lenda("curupira",{cena:[mato(13),mato(9,"🌳"),FOLK.uirapuru,mato(12),fixo("👣",3.5)],gigante:[mato(19)],mais:{enfeite:["🍃","🌿","👣","🪶"],obst:["🪵","🪨","🍄"],vilao:["🏹","o caçador"],voo:["🐦","O uirapuru"],borda:["#2f8f3a","#ffb347"],pico:"#0f3a2a"}});
+lenda("mula",{cena:[fixo("🌵",8),fixo("🛖",7),fixo("🔥",4),fixo("🌵",6),fixo("🪨",4)],gigante:[fixo("🌕",12)],mais:{poste:fixo("🔥",3),enfeite:["🔥","🌵","🕯️","🌽"],obst:["🌵","🪨","🔥"],vilao:["🔥","a labareda"],voo:["🦉","A coruja"],borda:["#ff6a00","#2a120a"],pico:"#1c0f18",ar:["#ff9f4a",1],semFogos:1}});
+lenda("boto",{cena:[FOLK.vitoria,fixo("🛶",5),fixo("🏮",5),mato(10),fixo("🎶",4)],gigante:[grande(FOLK.vitoria)],mais:{poste:fixo("🏮",3.4),enfeite:["🎩","🌹","🎶","🐟"],obst:["🛶","🪵","🐚"],vilao:["🐊","o jacaré"],voo:["🎈","O balão"],borda:["#ff6fb5","#1a2a6a"],pico:"#10204a",confete:1}});
+lenda("cuca",{cena:[mato(10,"🌳"),fixo("🐊",5),fixo("🕯️",4),mato(9,"🌳"),fixo("🧪",4)],gigante:[fixo("🌕",12)],mais:{poste:fixo("🕯️",4),enfeite:["🧪","🕯️","🦇","🍄"],obst:["🍄","🪵","🪨"],vilao:["🐊","o jacaré"],voo:["🦇","O morcego"],borda:["#8a2be2","#35d07f"],pico:"#160a2c",ar:["#c9a6ff",1],semFogos:1}});
+lenda("lobisomem",{cena:[fixo("🌲",10),fixo("🛖",7),fixo("🌲",8),fixo("🌽",4),fixo("🌲",9)],gigante:[fixo("🌕",15)],mais:{poste:fixo("🏮",3),enfeite:["🌕","🦴","🌽","🐾"],obst:["🪵","🪨","🦴"],vilao:["🐺","o lobo"],voo:["🦇","O morcego"],borda:["#c8d4ff","#1a1a3a"],pico:"#0a0a1a",ar:["#c9d6ff",1],semFogos:1}});
+lenda("caipora",{cena:[mato(12),fixo("🐗",5),fixo("🐆",5),mato(10,"🌳"),fixo("🦜",4)],gigante:[mato(18)],mais:{enfeite:["🐾","🌿","🍃","🥜"],obst:["🪵","🪨","🥥"],vilao:["🐗","o porco-do-mato"],voo:["🦜","A arara"],borda:["#8a5a2b","#b8f07a"],pico:"#14301a"}});
+lenda("matinta",{cena:[fixo("🛖",7),fixo("🦉",4),fixo("🏮",5),fixo("🛖",8),mato(9,"🌳")],gigante:[fixo("🦉",12)],mais:{poste:fixo("🏮",3.4),enfeite:["🪶","🦉","☕","🕯️"],obst:["🪵","🪨","🏺"],vilao:["🐦‍⬛","o pássaro agourento"],voo:["🦉","A coruja"],borda:["#6a4a9a","#e8d8a0"],pico:"#14102a",ar:["#d8c8ff",1],semFogos:1}});
+lenda("mapinguari",{cena:[mato(13),fixo("🌿",5),fixo("🐍",4),mato(11,"🌴"),fixo("🍄",4)],gigante:[mato(19)],mais:{enfeite:["🌿","🍃","🐸","🍄"],obst:["🪵","🐸","🪨"],vilao:["🐍","a sucuri"],voo:["🦜","A arara"],borda:["#1f6a3a","#e0ff9a"],pico:"#0a2a1a"}});
 const copaTema=(tema,lista)=>lista.forEach(([nome,ceu,chao,curva,relevo])=>FASES.push({...pista(nome,ceu,chao,TEMAS[tema].pico||"#2a3a6a",0,curva,relevo,[]),tema,rival:247}));
 copaTema("mar",[["Recife de Coral",["#012a4a","#0582a8","#7ae0e6"],["#e8d29a","#dcc284"],1,2],["Navio Afundado",["#01121f","#05466b","#2aa6b8"],["#b9a77a","#a8966a"],1.3,3],["Reino do Polvo",["#150633","#2b2a86","#48c6d9"],["#d7b9e8","#c6a5dc"],1.5,4],["Abismo Brilhante",["#000308","#021b36","#0e6e7a"],["#1d3f5c","#17344d"],1.7,6]]);
 copaTema("doces",[["Rio de Chocolate",["#3a0b33","#c65b96","#ffe0c4"],["#8a5232","#7a462a"],1,2],["Floresta de Doces",["#24104f","#8a4fd0","#ffc2e8"],["#ffd9ec","#ffc8e3"],1.2,4],["Ponte de Bengala",["#06315c","#4fa7d9","#ffe6f2"],["#d6f5e3","#c2eed4"],1.5,5],["Castelo de Sorvete",["#3d1a5c","#ff7f9f","#ffe9a8"],["#fff2d6","#ffe7bb"],1.7,6]]);
@@ -1655,10 +1670,10 @@ copaTema("transilvania",[["Transilvânia",["#0a0418","#3a1250","#a03060"],["#3a2
 copaTema("mumia",[["Tumba da Múmia",["#1a0f06","#7a4a1a","#e0a850"],["#d9b36a","#cba45c"],1.3,6]]);
 copaTema("mula",[["Mula sem Cabeça",["#0c0610","#3a1420","#d0501a"],["#5a3a24","#4e321f"],1.5,10]]);
 copaTema("assombrada",[["Casa Mal-Assombrada",["#02100e","#0e3a34","#4a8a6a"],["#2f4038","#29382f"],1.6,12]]);
-copaTema("folclore",[["Mata do Saci",["#1a8ac0","#8fd8d0","#f0ffc8"],["#3f9a4a","#388c42"],1,4]]);
-copaTema("folclore",[["Rio da Iara",["#07345a","#1788a0","#a8f0d8"],["#2f8a6a","#287c5e"],1.2,6]]);
-copaTema("folclore",[["Noite do Boitatá",["#08061a","#2a1a48","#c85a28"],["#24402a","#1f3824"],1.4,10]]);
-copaTema("folclore",[["Festa do Boi",["#3a1a7a","#e0508a","#ffd05a"],["#4a9a44","#428c3d"],1.6,12]]);
+copaTema("f_saci",[["Saci",["#1a8ac0","#8fd8d0","#f0ffc8"],["#3f9a4a","#388c42"],1,4]]);
+copaTema("f_iara",[["Iara",["#07345a","#1788a0","#a8f0d8"],["#2f8a6a","#287c5e"],1.2,6]]);
+copaTema("f_boitata",[["Boitatá",["#08061a","#2a1a48","#c85a28"],["#24402a","#1f3824"],1.4,10]]);
+copaTema("f_boi",[["Boi-Bumbá",["#3a1a7a","#e0508a","#ffd05a"],["#4a9a44","#428c3d"],1.6,12]]);
 copaTema("alpes",[["Alpes Nevados",["#2a78d8","#9ad0ff","#f0f8ff"],["#f4f9ff","#e6f0fc"],1.1,14]]);
 copaTema("vulcao",[["Vulcão",["#1a0404","#7a1a0a","#ff8a2a"],["#3a2420","#331f1c"],1.3,12]]);
 copaTema("dino",[["Terra dos Dinossauros",["#2a7ab0","#a8e0a0","#fff0b0"],["#5a9a3a","#528f34"],1.4,10]]);
@@ -1671,6 +1686,14 @@ copaTema("faroeste",[["Cidade do Faroeste",["#2a7ac0","#f0c080","#ffe8b0"],["#d0
 copaTema("faroeste",[["Desfiladeiro",["#4a1a4a","#e0603a","#ffb050"],["#a85a32","#9a502c"],1.6,14]]);
 copaTema("gelo",[["Geleira dos Mamutes",["#1a5aa8","#8ac8f0","#eafaff"],["#eef8ff","#dceefc"],1.3,8]]);
 copaTema("gelo",[["Caverna de Gelo",["#041230","#12407a","#60c0e0"],["#9ac8e8","#8abcdf"],1.6,12]]);
+copaTema("f_curupira",[["Curupira",["#1a7a5a","#7ad0a0","#f0ffc8"],["#3a8a3a","#327c32"],1.1,6]]);
+copaTema("f_mula",[["Mula sem Cabeça",["#10061a","#4a1438","#e0602a"],["#8a5232","#7a462a"],1.3,8]]);
+copaTema("f_boto",[["Boto",["#06103a","#2a3a8a","#ff8fc7"],["#2a6a7a","#245e6c"],1.4,8]]);
+copaTema("f_cuca",[["Cuca",["#08041a","#2a1458","#5ab07a"],["#2f4a30","#294229"],1.6,12]]);
+copaTema("f_lobisomem",[["Lobisomem",["#02030f","#141c48","#5a6ab0"],["#3a4460","#333c56"],1.2,8]]);
+copaTema("f_caipora",[["Caipora",["#2a6a9a","#e0b060","#ffe8a8"],["#7a6a3a","#6c5e32"],1.4,10]]);
+copaTema("f_matinta",[["Matinta Pereira",["#0a0620","#3a2458","#c87a5a"],["#5a4a5a","#50424f"],1.5,10]]);
+copaTema("f_mapinguari",[["Mapinguari",["#06281a","#1a6a4a","#b0e878"],["#2f6a2a","#285e24"],1.7,14]]);
 // enfeita a pista de uma copa temática
 function cenarioTema(T,poe,FIM){
  for(let n=0,d=-100;d<FIM+1400;n++,d+=110)for(const l of[-1,1]){if(n%2===0)poe(T.poste(),d+55,l*9.9);else poe(emo(T.enfeite[(n+(l>0)*3)%T.enfeite.length],3.2),d+25,l*11.8);
@@ -1761,7 +1784,7 @@ function correr(eu){
  onkeydown=e=>{if(e.key==="ArrowLeft")virar(-1);if(e.key==="ArrowRight")virar(1);if(e.key===" ")usar()};onkeyup=()=>virar(0);
  const btItem=bt("🚀 Turbo",0,"pri");
  const chip="position:absolute;top:10px;padding:6px 14px;border-radius:14px;background:#000a;color:#ffd166;font-weight:800;font-size:20px;",hPos=el("div",{style:chip+"left:10px"}),hTur=el("div",{style:chip+"right:10px"}),hBar=el("div",{style:"height:100%;width:0;background:#35d07f"}),hMeio=el("div",{style:"position:absolute;top:28%;width:100%;text-align:center;font-size:80px;font-weight:800;color:#ffd166;text-shadow:0 4px 12px #000"});
- app.replaceChildren(el("button",{textContent:"← Sair",onclick:()=>{parar();telaJogo()}}),el("p",{className:"mut",textContent:"Copa "+COPAS[copa.n]+" · pista "+(copa.prova+1)+" de 4: "+F.nome+". Moedas dão velocidade; segure a curva e solte para derrapar."}),
+ app.replaceChildren(el("button",{textContent:"← Sair",onclick:()=>{parar();telaJogo()}}),el("p",{className:"mut",textContent:"Copa "+COPAS[copa.n]+" · pista "+(copa.prova+1)+" de "+PROVAS(copa.n).length+": "+F.nome+". Moedas dão velocidade; segure a curva e solte para derrapar."}),
   el("div",{style:"position:relative;border-radius:22px;overflow:hidden;box-shadow:0 0 28px #ffd16666;max-width:42vh;min-width:260px;margin:auto"},cv,hPos,hTur,el("div",{style:"position:absolute;bottom:8px;left:20px;right:20px;height:8px;background:#000a;border-radius:4px;overflow:hidden"},hBar),hMeio),
   el("div",{className:"row",style:"margin-top:10px"},bt("◀",-1),btItem,bt("▶",1)));
  scrollTo(0,0);
@@ -1863,16 +1886,16 @@ function correr(eu){
   const salvar=(k,v)=>{recs[k]=v;db.collection("recordes").doc(k).set({pts:v}).catch(()=>aviso.textContent="Não consegui salvar o progresso.")};
   if(meu.fim&&(!rec||meu.fim<rec.t)){guarda("fantasma_"+fase,{t:meu.fim,s:rastro});aviso.textContent="👻 Novo recorde nesta pista: "+meu.fim.toFixed(1)+" s"}else if(rec&&meu.fim)aviso.textContent="👻 Seu recorde aqui é "+rec.t.toFixed(1)+" s. Você fez "+meu.fim.toFixed(1)+" s.";
   const antes={...copa.pts};ordem.forEach((o,i)=>copa.pts[o.c.id]=(copa.pts[o.c.id]||0)+(PONTOS[i]||1));
-  const geral=[...todos].sort((a,b)=>copa.pts[b.c.id]-copa.pts[a.c.id]||ordem.indexOf(a)-ordem.indexOf(b)),colocado=geral.indexOf(meu)+1,final=copa.prova===3;
-  const passou=lugar<=3||copa.n===20;if(passou&&!final&&copa.prova+2>abertas(copa.n))salvar("pistas"+copa.n,copa.prova+2);
+  const geral=[...todos].sort((a,b)=>copa.pts[b.c.id]-copa.pts[a.c.id]||ordem.indexOf(a)-ordem.indexOf(b)),colocado=geral.indexOf(meu)+1,final=copa.prova===PROVAS(copa.n).length-1;
+  const passou=lugar<=3;if(passou&&!final&&copa.prova+2>abertas(copa.n))salvar("pistas"+copa.n,copa.prova+2);
   const segue=!final&&(passou||abertas(copa.n)>copa.prova+1);
   guarda("andando_"+copa.n,final?null:{prova:segue?copa.prova+1:copa.prova,pts:segue?copa.pts:antes,cat:eu.id});
   if(final&&colocado<=3)guarda("fig_"+copa.n,eu.id);
   if(final){if(colocado===1)salvar("corrida_"+eu.id,(recs["corrida_"+eu.id]||0)+1);if(colocado<=3&&copa.n<COPAS.length-1&&copa.n+1>(recs.copa||0))salvar("copa",copa.n+1)}
-  app.replaceChildren(el("div",{className:"topo"},el("h1",{textContent:final?(colocado===1?"🏆 "+eu.nome+" é campeão!":eu.nome+" terminou a copa em "+colocado+"º"):eu.nome+" chegou em "+lugar+"º"}),el("div",{textContent:final?"Copa "+COPAS[copa.n]+" concluída!":segue?"💥 "+acertos+" acertos · próxima: "+FASES[fase+1].nome:"Chegue entre os 3 para abrir a próxima pista."})),
-   copa.prova===3&&el("div",{style:"text-align:center"},el("img",{src:YOKIART[lugar===1?"preso":"festa"],alt:"Yoki",style:"height:210px;max-width:90%;object-fit:contain"}),el("p",{textContent:lugar===1?"Yoki derrotado, enrolado na própria lã 🧶":"Yoki venceu desta vez kkkk"})),
+  app.replaceChildren(el("div",{className:"topo"},el("h1",{textContent:final?(colocado===1?"🏆 "+eu.nome+" é campeão!":eu.nome+" terminou a copa em "+colocado+"º"):eu.nome+" chegou em "+lugar+"º"}),el("div",{textContent:final?"Copa "+COPAS[copa.n]+" concluída!":segue?"💥 "+acertos+" acertos · próxima: "+FASES[PROVAS(copa.n)[copa.prova+1]].nome:"Chegue entre os 3 para abrir a próxima pista."})),
+   fase%4===3&&el("div",{style:"text-align:center"},el("img",{src:YOKIART[lugar===1?"preso":"festa"],alt:"Yoki",style:"height:210px;max-width:90%;object-fit:contain"}),el("p",{textContent:lugar===1?"Yoki derrotado, enrolado na própria lã 🧶":"Yoki venceu desta vez kkkk"})),
    el("h2",{textContent:"Classificação da copa"}),...geral.map((o,i)=>el("div",{className:"card",textContent:(["🥇","🥈","🥉"][i]||(i+1)+"º")+" "+o.c.nome+(o===meu?" (você)":"")+" · "+copa.pts[o.c.id]+" pts"})),aviso,
-   el("div",{className:"row",style:"justify-content:center;flex-wrap:wrap"},segue&&el("button",{className:"pri",textContent:"Próxima pista ▶",onclick:()=>{copa.prova++;fase++;correr(eu)}}),!final&&!segue&&el("button",{className:"pri",textContent:"Tentar de novo 🔁",onclick:()=>{copa.pts=antes;correr(eu)}}),final&&el("button",{className:"pri",textContent:"Jogar a copa de novo",onclick:()=>{pistaSel=0;comecar(eu)}}),el("button",{textContent:"Escolher outra copa",onclick:()=>{pistaSel=null;telaJogo();scrollTo(0,0)}})));
+   el("div",{className:"row",style:"justify-content:center;flex-wrap:wrap"},segue&&el("button",{className:"pri",textContent:"Próxima pista ▶",onclick:()=>{copa.prova++;fase=PROVAS(copa.n)[copa.prova];correr(eu)}}),!final&&!segue&&el("button",{className:"pri",textContent:"Tentar de novo 🔁",onclick:()=>{copa.pts=antes;correr(eu)}}),final&&el("button",{className:"pri",textContent:"Jogar a copa de novo",onclick:()=>{pistaSel=0;comecar(eu)}}),el("button",{textContent:"Escolher outra copa",onclick:()=>{pistaSel=null;telaJogo();scrollTo(0,0)}})));
   scrollTo(0,0)}
  raf=requestAnimationFrame(quadro)
 }
