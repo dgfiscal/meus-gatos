@@ -1077,6 +1077,8 @@ Object.assign(SONS,{
 const IMG_YOKIA={},IMG_LUTA={};
 // as poses de luta de cada gato, desenhadas olhando para a direita
 function poses(id){if(!LUTAART[id])return null;return IMG_LUTA[id]||(IMG_LUTA[id]=Object.fromEntries(Object.entries(LUTAART[id]).map(([n,src])=>{const i=new Image();i.src=src;return[n,i]})))}
+// os desenhos de luta começam a chegar assim que o app abre
+Object.keys(LUTAART).forEach(poses);IMG_YOKIA.i=new Image();IMG_YOKIA.i.src=YOKIART.frente;
 const GOLPES={tinhoso:["Miado Supersônico","#ff7a00"],ravena:["Fúria","#ff3b30"],haru:["Sumiço","#9d4edd"],jade:["Garra Dourada","#ffc933"],sushi:["Onda d'Água","#3ea8ff"],gato:["Patona Gigante","#35d07f"],yoki:["Novelo Gigante","#ff4d5e"]};
 function jogoArena(cat,_,fim){
  cats.forEach(c=>poses((c.nome||"").trim().toLowerCase()));
@@ -1172,7 +1174,8 @@ function jogoArena(cat,_,fim){
   if(!a.golpe&&a.dano<=0){if(a.plano==="vai"&&d>64)a.x+=a.lado*(80+n*10)*dt;if(a.plano==="volta")a.x-=a.lado*70*dt}}
  function quadro(dt,t){
   if(!cv.isConnected)return false;
-  if(fase==="pronto"){relogio-=dt;if(relogio<=0){fase="luta";som("vai")}}
+  if(fase==="pronto"){ // só começa quando os desenhos dos dois chegaram
+   if([eu,el_].every(l=>Object.values(poses(l.id)||{}).every(i=>i.complete)))relogio-=dt;if(relogio<=0){fase="luta";som("vai")}}
   else if(fase==="luta"){tempo-=dt;
    eu.defende=!!segura.defesa&&!eu.golpe&&eu.y===0;
    if(!eu.golpe&&!eu.defende&&eu.dano<=0)eu.x+=((segura.dir?1:0)-(segura.esq?1:0))*150*dt;
