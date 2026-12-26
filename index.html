@@ -1101,7 +1101,7 @@ function jogoArena(cat,_,fim){
  if(rede&&mesa)cat=mesa[0];
  const meuId=c=>(c.nome||"").trim().toLowerCase();
  // online: os dois celulares calculam a mesma luta e só trocam os botões apertados
- const dupla=!!(rede&&mesa),TIQUE=1/30,ATRASO=5,meus={},dele={};let perdas=0,apertou=0,k=0,sobra=0,parado=0,ctl=[{},{}];
+ const dupla=!!(rede&&mesa),TIQUE=1/30,ATRASO=5,meus={},dele={};let danos=[],perdas=0,apertou=0,k=0,sobra=0,parado=0,ctl=[{},{}];
  for(let i=0;i<ATRASO;i++)meus[i]=dele[i]=0;
  const BIT={esq:1,dir:2,defesa:4,patada:8,chute:16,especial:32,pulo:64};
  const eusou=()=>dupla&&rede.eu===1?el_:eu;
@@ -1109,7 +1109,7 @@ function jogoArena(cat,_,fim){
  const cv=el("canvas",{width:360,height:400,style:"width:100%;max-height:45vh;object-fit:contain;background:#0a1330;border:2px solid var(--line);border-radius:22px;touch-action:none"}),g=cv.getContext("2d");
  const CHAO=352,segura={};let n=0,eu,el_,tiros,tempo,fase,relogio,faiscas,especialFinal,parts=[],banner,miau,rastro,garras,furia,patona,fantasma,tremor=0,escuro=0,flash=0;
  const lutador=(c,x,lado,vida)=>({c,id:c.chefe?"yoki":meuId(c),nome:c.nome,x,y:0,vy:0,lado,vida,max:vida,energia:0,rec:{},golpe:null,t:0,dano:0,defende:false,espera:0,caido:0});
- function nova(){const r=fila[n];eu=lutador(cat,80,1,100);el_=lutador(r,280,-1,r.chefe?140:100);tiros=[];faiscas=[];parts=[];banner=miau=rastro=garras=furia=patona=fantasma=null;tremor=escuro=flash=0;tempo=60;fase="pronto";relogio=1.8;especialFinal=false;som("bip")}
+ function nova(){const r=fila[n];eu=lutador(cat,80,1,100);el_=lutador(r,280,-1,r.chefe?140:100);tiros=[];faiscas=[];danos=[];parts=[];banner=miau=rastro=garras=furia=patona=fantasma=null;tremor=escuro=flash=0;tempo=60;fase="pronto";relogio=1.8;especialFinal=false;som("bip")}
  const perto=(a,b,d)=>Math.abs(a.x-b.x)<d&&Math.abs(a.y-b.y)<70;
  function atacar(a,tipo){if(fase!=="luta"||a.golpe||a.dano>0||a.espera>0)return;
   if(NOVOS[tipo]){if(a.rec[tipo]>0)return;a.rec[tipo]=NOVOS[tipo].volta;a.golpe=tipo;a.t=0;a.feito=false;a.golpes=0;a.defende=false;a.de=a.x;a.alvo=(a===eu?el_:eu).x;
@@ -1118,7 +1118,7 @@ function jogoArena(cat,_,fim){
   a.golpe=tipo;a.t=0;a.feito=false;a.defende=false}
  const pular=a=>{if(fase==="luta"&&a.y===0&&a.dano<=0){a.vy=430;som("pulo")}};
  function ferir(a,b,q){if(b.golpe==="caixa")return;b.laser=0;if(b.defende&&b.y===0){q=Math.ceil(q*.2);som("toque")}else{b.dano=.28;b.golpe=null;som("acerto")}
-  b.vida=Math.max(0,b.vida-q);b.x+=a.lado*(b.defende?8:22);a.energia=Math.min(100,a.energia+q*1.7);b.energia=Math.min(100,b.energia+q);
+  b.vida=Math.max(0,b.vida-q);danos.push({x:b.x+(danos.length%3-1)*14,y:CHAO-b.y-158,q,t:.9,meu:b===eusou()});b.x+=a.lado*(b.defende?8:22);a.energia=Math.min(100,a.energia+q*1.7);b.energia=Math.min(100,b.energia+q);
   faiscas.push({x:b.x-a.lado*24,y:CHAO-b.y-80,t:.35})}
  // ---- especiais: cada um com o seu show ----
  const soltar=(o)=>parts.push({x:0,y:0,vx:0,vy:0,vida:.6,max:.6,r:5,cor:"#fff",g:0,tipo:"bola",...o});
@@ -1163,7 +1163,7 @@ const pegou=golpeEspecial(p.dono,b,p.tipo==="yoki"?20:18);
    else if(a.golpe!=="especial")fantasma=null}
   if(furia){const f=furia,a=f.a,b=f.b;f.t-=dt;const k=1.05-f.t;
    g.fillStyle="rgba(200,0,0,"+(.22+Math.sin(t*30)*.08)+")";g.fillRect(-10,-10,380,420);
-   if(f.pega&&f.n<3&&k>.2+f.n*.25){f.n++;b.vida=Math.max(0,b.vida-6);b.x=Math.max(30,Math.min(330,b.x+a.lado*9));faiscas.push({x:b.x-a.lado*20,y:CHAO-b.y-60-f.n*20,t:.35});tremor=.55;som("acerto");garras={x:b.x+(f.n-2)*14,y:b.y+55+f.n*22,cor:"#ff3b30",t:.6}}
+   if(f.pega&&f.n<3&&k>.2+f.n*.25){f.n++;b.vida=Math.max(0,b.vida-6);danos.push({x:b.x+(f.n-2)*16,y:CHAO-b.y-158,q:6,t:.9,meu:b===eusou()});b.x=Math.max(30,Math.min(330,b.x+a.lado*9));faiscas.push({x:b.x-a.lado*20,y:CHAO-b.y-60-f.n*20,t:.35});tremor=.55;som("acerto");garras={x:b.x+(f.n-2)*14,y:b.y+55+f.n*22,cor:"#ff3b30",t:.6}}
    g.save();g.translate(a.x,CHAO-a.y-168);g.font="900 "+(34+Math.sin(t*40)*4)+"px system-ui";g.textAlign="center";g.lineWidth=7;g.strokeStyle="#2a0000";g.strokeText("FSSSS!",0,0);g.fillStyle="#ff5a4d";g.fillText("FSSSS!",0,0);g.font="34px system-ui";g.fillText("💢",a.lado*46,28);g.restore();
    if(f.t<=0)furia=null}
   if(patona){const q=patona,a=q.a,b=a===eu?el_:eu;q.t-=dt;const k=1.1-q.t,cai=Math.min(1,Math.max(0,(k-.15)/.3)),y=-150+(CHAO-62+150)*cai*cai,sobe=Math.max(0,(k-.8)/.3)*420;
@@ -1331,6 +1331,11 @@ const pegou=golpeEspecial(p.dono,b,p.tipo==="yoki"?20:18);
   if(especialFinal){const r=el_,x=r.x-r.lado*60;g.fillStyle="#3a6ad0";g.beginPath();g.roundRect?.(x-72,CHAO-48,144,48,18);g.fill();g.font="34px system-ui";g.fillStyle="#fff";for(let i=0;i<3;i++)g.fillText("💤",x+i*22-20,CHAO-80-i*30-Math.sin(t*3+i)*6)}
   efeitos(dt,t);g.restore();g.textAlign="center";g.textBaseline="middle";
   barra(12,eu,false);barra(198,el_,true);
+  g.textAlign="center";g.textBaseline="middle";g.lineJoin="round";
+  const num=(txt,x,y,tam,cor)=>{g.font="900 "+tam+"px system-ui";g.lineWidth=4;g.strokeStyle="#000";g.strokeText(txt,x,y);g.fillStyle=cor;g.fillText(txt,x,y)};
+  for(const[a,x]of[[eu,87],[el_,273]])num(Math.ceil(a.vida)+" / "+a.max,x,22.5,12,"#fff");
+  if(!dupla){num("Luta "+(n+1)+" de "+fila.length,180,49,13,"#ffd166");g.font="12px system-ui";g.fillStyle="#fff";g.fillText("❤️".repeat(3-perdas)+"🖤".repeat(perdas),180,64)}
+  for(const d of danos){d.t-=1/60;if(d.t>0)num("-"+d.q,d.x,d.y-(.9-d.t)*34,22,d.meu?"#ff6b6b":"#ffe066")}danos=danos.filter(d=>d.t>0);
   g.textAlign="center";g.fillStyle="#fff";g.font="bold 18px system-ui";g.fillText(Math.max(0,Math.ceil(tempo)),180,24);
   const faixa=(txt,y,tam=30,cor="#ffd166")=>{g.font="bold "+tam+"px system-ui";g.lineWidth=6;g.strokeStyle="#000";g.strokeText(txt,180,y,340);g.fillStyle=cor;g.fillText(txt,180,y,340)};
   if(fase==="pronto"){faixa(dupla?eu.nome+" x "+el_.nome:"Luta "+(n+1)+" de "+fila.length+": "+el_.nome,150,24,"#fff");faixa(relogio>.7?"Prontos?":"MIAU!",190,40);if(perdas)faixa("Revanche! Derrotas seguidas: "+perdas+" de 3",226,16,"#ff8a8a")}
