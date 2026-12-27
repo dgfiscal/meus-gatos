@@ -1098,14 +1098,17 @@ function jogoDoku(c,n,fim){
  const acha=i=>{marca[i]=2;const l=i/N|0,c=i%N;for(let k=0;k<N*N;k++){const a=k/N|0,b=k%N;if(k!==i&&marca[k]!==2&&marca[k]!==4&&(a===l||b===c||reg[k]===reg[i]||Math.abs(a-l)<2&&Math.abs(b-c)<2))marca[k]=3}som("miau");
   if(marca.filter(m=>m===2).length===N)acabou=1.2};
  cv.onpointerdown=e=>{e.preventDefault();if(acabou)return;try{cv.setPointerCapture(e.pointerId)}catch(_){}const[x,y]=ponto(cv,e),i=casa(x,y);
-  if(i>=0){if(marca[i]===0){marca[i]=1;feitos.push(i);arrasta={ultima:i};som("toque")}
-   else if(marca[i]===1){if(sol[i/N|0]===i%N)acha(i);else{marca[i]=4;vidas--;diz("Aí não tem gato! 🙀");som("fssst");navigator.vibrate?.(120)}}return}
+  if(i>=0){arrasta={ini:i,ultima:i,andou:false};return}
   if(y>462&&y<512){const b=x/120|0;
    if(b===0){if(!dicas){som("erro");return diz("Acabaram as dicas")}const falta=sol.map((c,l)=>l*N+c).filter(k=>marca[k]!==2);if(falta.length){dicas--;acha(falta[Math.random()*falta.length|0])}}
    else if(b===1){while(feitos.length){const k=feitos.pop();if(marca[k]===1){marca[k]=0;som("troca");break}}}
    else{marca.forEach((m,k)=>{if(m===1)marca[k]=0});feitos.length=0;som("troca")}}};
- cv.onpointermove=e=>{if(!arrasta||acabou)return;const i=casa(...ponto(cv,e));if(i>=0&&i!==arrasta.ultima){arrasta.ultima=i;if(marca[i]===0){marca[i]=1;feitos.push(i)}}};
- cv.onpointerup=cv.onpointercancel=()=>arrasta=null;
+ // arrastar (começando em qualquer casa) só marca ✕; o gato só entra num toque parado
+ const marcaX=k=>{if(marca[k]===0){marca[k]=1;feitos.push(k);som("toque")}};
+ cv.onpointermove=e=>{if(!arrasta||acabou)return;const i=casa(...ponto(cv,e));if(i>=0&&i!==arrasta.ultima){arrasta.andou=true;marcaX(arrasta.ini);arrasta.ultima=i;marcaX(i)}};
+ cv.onpointerup=()=>{const a=arrasta;arrasta=null;if(!a||a.andou||acabou)return;const i=a.ini;
+  if(marca[i]===0)marcaX(i);else if(marca[i]===1){if(sol[i/N|0]===i%N)acha(i);else{marca[i]=4;vidas--;diz("Aí não tem gato! 🙀");som("fssst");navigator.vibrate?.(120)}}};
+ cv.onpointercancel=()=>arrasta=null;
  cabeca("Toque: marca ✕. Toque de novo: põe o gato. Deslize o dedo para marcar várias.",cv);
  const txt=(s,x,y,tam,cor="#fff")=>{g.font="800 "+tam+"px system-ui";g.textAlign="center";g.textBaseline="middle";g.fillStyle=cor;g.fillText(s,x,y)};
  const caixa=(x,y,w,h,r,cor)=>{g.fillStyle=cor;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()};
