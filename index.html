@@ -1068,6 +1068,68 @@ function jogoHotel(c,n,fim){
 Object.assign(EXTRAS,{
  hotel:{nome:"🏨 Hotel dos Gatos",titulo:"Hotel dos Gatos 🏨",regra:"Nevasca! Conserte janela, porta e lareira, cuide dos hóspedes, enxote o Tinhoso e passe na fiscalização do Yoki.",semGato:true,rodar:jogoHotel}});
 
+// ---- Miaudoku: um gato por linha, coluna e cor, sem encostar ----
+const CORES_DOKU=["#ff9aa2","#ffd166","#8fd694","#7ec8ff","#c3a6ff","#ffb073","#6fd6cd","#f59fdc","#b9c46a"];
+function sementeDoku(s){return()=>{s=(s+0x6D2B79F5)|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function outraSolucao(N,reg,sol){const col=[],usaC=[],usaR=[];
+ const vai=l=>{if(l===N)return col.some((c,i)=>c!==sol[i])?col.slice():null;for(let c=0;c<N;c++){const r=reg[l*N+c];if(usaC[c]||usaR[r]||l&&Math.abs(col[l-1]-c)<2)continue;col[l]=c;usaC[c]=usaR[r]=1;const a=vai(l+1);usaC[c]=usaR[r]=0;if(a)return a}return null};
+ return vai(0)}
+function fazDoku(N,semente){const rnd=sementeDoku(semente),mistura=a=>{for(let i=a.length-1;i>0;i--){const j=rnd()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+ const viz=i=>{const v=[];if(i>=N)v.push(i-N);if(i<N*(N-1))v.push(i+N);if(i%N)v.push(i-1);if(i%N<N-1)v.push(i+1);return v};
+ for(let tentativa=0;tentativa<400;tentativa++){
+  const sol=[],usa=[];const poe=l=>{if(l===N)return true;for(const c of mistura([...Array(N).keys()])){if(usa[c]||l&&Math.abs(sol[l-1]-c)<2)continue;sol[l]=c;usa[c]=1;if(poe(l+1))return true;usa[c]=0}return false};poe(0);
+  const reg=Array(N*N).fill(-1);sol.forEach((c,l)=>reg[l*N+c]=l);
+  for(let faltam=N*N-N;faltam>0;){const borda=[];for(let i=0;i<N*N;i++)if(reg[i]<0)for(const v of viz(i))if(reg[v]>=0)borda.push([i,reg[v]]);const[i,r]=borda[rnd()*borda.length|0];reg[i]=r;faltam--}
+  // enquanto houver outra resposta, muda a cor de uma casa dela (sem partir a cor de onde sai)
+  for(let passo=0;passo<80;passo++){const o=outraSolucao(N,reg,sol);if(!o)return{sol,reg};
+   const opc=[];o.forEach((c,l)=>{if(c===sol[l])return;const i=l*N+c,de=reg[i];for(const v of viz(i))if(reg[v]!==de){
+    const resto=[...reg.keys()].filter(k=>k!==i&&reg[k]===de),vi=new Set([resto[0]]),fila=[resto[0]];while(fila.length)for(const w of viz(fila.pop()))if(w!==i&&reg[w]===de&&!vi.has(w)){vi.add(w);fila.push(w)}
+    if(vi.size===resto.length)opc.push([i,reg[v]])}});
+   if(!opc.length)break;const[i,r]=opc[rnd()*opc.length|0];reg[i]=r}
+ }
+ return null}
+function jogoDoku(c,n,fim){
+ const cv=tela(),g=cv.getContext("2d"),N=n<3?5:n<7?6:n<12?7:n<17?8:9;
+ let jogo=null;for(let k=0;!jogo;k++)jogo=fazDoku(N,n*101+7+k*7919);
+ const{sol,reg}=jogo,L=344,q=L/N,X0=8,Y0=62,marca=Array(N*N).fill(0),feitos=[]; // 0 vazia, 1 X, 2 gato, 3 X do jogo, 4 errou
+ const gatos=cats.slice(0,6);let vidas=3,dicas=3,tempo=0,arrasta=null,aviso="",avisoT=0,acabou=0;
+ const casa=(x,y)=>{const c=Math.floor((x-X0)/q),l=Math.floor((y-Y0)/q);return c>=0&&c<N&&l>=0&&l<N?l*N+c:-1};
+ const diz=s=>{aviso=s;avisoT=2.2};
+ const acha=i=>{marca[i]=2;const l=i/N|0,c=i%N;for(let k=0;k<N*N;k++){const a=k/N|0,b=k%N;if(k!==i&&marca[k]!==2&&marca[k]!==4&&(a===l||b===c||reg[k]===reg[i]||Math.abs(a-l)<2&&Math.abs(b-c)<2))marca[k]=3}som("miau");
+  if(marca.filter(m=>m===2).length===N)acabou=1.2};
+ cv.onpointerdown=e=>{e.preventDefault();if(acabou)return;try{cv.setPointerCapture(e.pointerId)}catch(_){}const[x,y]=ponto(cv,e),i=casa(x,y);
+  if(i>=0){if(marca[i]===0){marca[i]=1;feitos.push(i);arrasta={ultima:i};som("toque")}
+   else if(marca[i]===1){if(sol[i/N|0]===i%N)acha(i);else{marca[i]=4;vidas--;diz("Aí não tem gato! 🙀");som("fssst");navigator.vibrate?.(120)}}return}
+  if(y>462&&y<512){const b=x/120|0;
+   if(b===0){if(!dicas){som("erro");return diz("Acabaram as dicas")}const falta=sol.map((c,l)=>l*N+c).filter(k=>marca[k]!==2);if(falta.length){dicas--;acha(falta[Math.random()*falta.length|0])}}
+   else if(b===1){while(feitos.length){const k=feitos.pop();if(marca[k]===1){marca[k]=0;som("troca");break}}}
+   else{marca.forEach((m,k)=>{if(m===1)marca[k]=0});feitos.length=0;som("troca")}}};
+ cv.onpointermove=e=>{if(!arrasta||acabou)return;const i=casa(...ponto(cv,e));if(i>=0&&i!==arrasta.ultima){arrasta.ultima=i;if(marca[i]===0){marca[i]=1;feitos.push(i)}}};
+ cv.onpointerup=cv.onpointercancel=()=>arrasta=null;
+ cabeca("Toque: marca ✕. Toque de novo: põe o gato. Deslize o dedo para marcar várias.",cv);
+ const txt=(s,x,y,tam,cor="#fff")=>{g.font="800 "+tam+"px system-ui";g.textAlign="center";g.textBaseline="middle";g.fillStyle=cor;g.fillText(s,x,y)};
+ const caixa=(x,y,w,h,r,cor)=>{g.fillStyle=cor;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()};
+ cv._jogo={sol,reg,marca,N};
+ laco((dt,t)=>{if(!cv.isConnected)return false;avisoT-=dt;if(!acabou)tempo+=dt;
+  g.clearRect(0,0,360,520);caixa(0,0,360,520,0,"#14201c");
+  caixa(8,10,104,40,20,"#1f3a2e");txt("❤️".repeat(vidas)+"🖤".repeat(3-vidas),60,31,18);
+  txt(N+" × "+N,180,31,20,"#ffd166");
+  caixa(248,10,104,40,20,"#1f3a2e");txt("⏱ "+(tempo/60|0)+":"+String(tempo%60|0).padStart(2,"0"),300,31,18);
+  caixa(X0-5,Y0-5,L+10,L+10,12,"#f6efe2");
+  for(let i=0;i<N*N;i++){const l=i/N|0,col=i%N,x=X0+col*q,y=Y0+l*q;caixa(x+1.5,y+1.5,q-3,q-3,q*.18,CORES_DOKU[reg[i]]);
+   caixa(x+4,y+4,q-8,q*.18,q*.09,"#ffffff44");const m=marca[i];
+   if(m===1||m===3||m===4){g.strokeStyle=m===4?"#d6132c":m===1?"#3b2418":"#3b241866";g.lineWidth=m===3?3:4.5;g.lineCap="round";const d=q*.18;g.beginPath();g.moveTo(x+q/2-d,y+q/2-d);g.lineTo(x+q/2+d,y+q/2+d);g.moveTo(x+q/2+d,y+q/2-d);g.lineTo(x+q/2-d,y+q/2+d);g.stroke()}
+   if(m===2){g.save();g.translate(x+q/2,y+q/2+(acabou?-Math.abs(Math.sin(t*9+col))*6:0));g.fillStyle="#fffd";g.beginPath();g.arc(0,0,q*.44,0,7);g.fill();gatinho(g,gatos[reg[i]%gatos.length],0,q/64,true);g.restore()}}
+  const falta=N-marca.filter(m=>m===2).length;
+  txt(avisoT>0?aviso:acabou?"Miauravilha! 🎉":"Faltam "+falta+(falta===1?" gato":" gatos"),180,426,17,avisoT>0?"#ff9aa2":"#fff");
+  txt("1 gato por linha, coluna e cor · sem encostar",180,448,12,"#9fc9b4");
+  ["💡 Dica ("+dicas+")","↩ Desfazer","✖ Limpar"].forEach((s,i)=>{caixa(i*120+5,464,110,48,16,i?"#2c4a3d":"#2f8f62");txt(s,i*120+60,489,15)});
+  if(vidas<=0){fim(false,"Acabaram as vidas. Marque com ✕ antes de arriscar!");return false}
+  if(acabou&&(acabou-=dt)<=0){fim(true,"Todos no lugar em "+Math.round(tempo)+" s"+(vidas===3?", sem nenhum erro! ⭐⭐⭐":"."));return false}});
+}
+Object.assign(EXTRAS,{
+ miaudoku:{nome:"🧩 Miaudoku",titulo:"Miaudoku 🧩",regra:"Ponha um gato em cada linha, coluna e cor. Dois gatos nunca podem se encostar, nem na diagonal.",semGato:true,rodar:jogoDoku}});
+
 // ================= tabuleiros =================
 function dadoFace(g,x,y,v,t){g.fillStyle="#fff";g.beginPath();g.roundRect(x-t/2,y-t/2,t,t,t*.2);g.fill();g.fillStyle="#1b1b22";
  const p=t*.27,pos={1:[[0,0]],2:[[-1,-1],[1,1]],3:[[-1,-1],[0,0],[1,1]],4:[[-1,-1],[1,-1],[-1,1],[1,1]],5:[[-1,-1],[1,-1],[0,0],[-1,1],[1,1]],6:[[-1,-1],[1,-1],[-1,0],[1,0],[-1,1],[1,1]]}[v]||[];
