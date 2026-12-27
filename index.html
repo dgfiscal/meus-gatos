@@ -164,7 +164,7 @@ const fotos={upload:arquivo=>new Promise((ok,erro)=>{const i=new Image(),u=URL.c
   c.getContext("2d").drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);ok({id:c.toDataURL("image/jpeg",.82)})};
  i.onerror=erro;i.src=u})};
 // além dos cadastros, a cópia leva o progresso dos jogos e as escolhas
-const EXTRA=/^(somoff$|veiculo$|perfil$|andando_|fantasma|fig_|festa_|sel\d|etapa_|trofeu_|hotel_|amigos)/;
+const EXTRA=/^(somoff$|veiculo$|perfil$|andando_|fantasma|fig_|festa_|sel\d|etapa_|trofeu_|hotel_|amigos|online$|meugato$)/;
 function copiaSeguranca(){
  const b=document.createElement("button"),r=document.createElement("button"),d=document.createElement("div");
  d.className="row";d.style.cssText="justify-content:center;margin-top:18px;flex-wrap:wrap";
@@ -296,25 +296,81 @@ let pistaRede=-1,amigoNovo="";
 const pistasAbertas=()=>GRUPOS.flatMap((gr,g)=>gr[1].flatMap((n,j)=>[0,1,2,3].filter(i=>j*4+i<liberadas(g)).map(i=>n*4+i)));
 function telaOnline(m,J){
  const kart=m==="corrida",topo=[kart&&el("button",{textContent:"← Voltar",onclick:()=>{fecharRede();kartOnline=false;comGente=false;telaJogo();scrollTo(0,0)}}),el("div",{className:"topo"},el("h1",{textContent:J.titulo}),el("div",{textContent:"Cada um no seu celular"})),!kart&&abas(),!kart&&quemJoga()].filter(Boolean);
- if(rede){app.replaceChildren(...topo,...(rede.estado==="pronta"?[el("p",{style:"text-align:center;margin-top:16px",textContent:"Sua sala está aberta, "+rede.nome+"!"}),el("p",{className:"mut",style:"text-align:center",textContent:"No outro celular, é só tocar no seu nome. Deixe esta tela aberta: o jogo começa sozinho."})]:[el("p",{style:"text-align:center;margin-top:16px",textContent:rede.estado})]),el("button",{textContent:"Cancelar",style:"display:block;margin:14px auto",onclick:()=>{fecharRede();telaJogo()}}));return}
+ meuGato=meuGato||le("meugato")||null;
+ if(rede){app.replaceChildren(...topo,...(rede.estado==="pronta"?[el("p",{style:"text-align:center;margin-top:16px",textContent:"Sua sala está aberta, "+rede.nome+"!"}),el("p",{className:"mut",style:"text-align:center",textContent:"Esperando a outra pessoa entrar. O jogo começa sozinho."})]:[el("p",{style:"text-align:center;margin-top:16px",textContent:rede.estado})]),el("button",{textContent:"Cancelar",style:"display:block;margin:14px auto",onclick:()=>{fecharRede();telaJogo()}}));return}
  const campo=(rotulo,valor,fn,max)=>{const i=el("input",{value:valor,maxLength:max,placeholder:rotulo,ariaLabel:rotulo,style:"width:100%;font-size:19px;padding:12px;margin:6px 0"});i.oninput=()=>fn(i.value);return i};
- const amigos=le("amigos")||[],grande="display:block;width:100%;margin-top:10px;font-size:19px;padding:14px";
- const vai=amigo=>{if(!apelido(meuNome())){aviso_="Escreva seu nome primeiro.";telaJogo()}else if(!meuGato){aviso_="Escolha seu gatinho.";telaJogo()}else abrirSala(m,amigo);scrollTo(0,0)};
- const entrar=()=>{const a=amigoNovo.trim();if(!apelido(a)){aviso_="Escreva o nome de quem criou a sala.";telaJogo();return scrollTo(0,0)}if(apelido(a)===apelido(meuNome())){aviso_="Os dois precisam de nomes diferentes.";telaJogo();return scrollTo(0,0)}guarda("amigos",[a,...amigos.filter(x=>apelido(x)!==apelido(a))].slice(0,6));amigoNovo="";vai(a)};
+ const grande="display:block;width:100%;margin-top:10px;font-size:19px;padding:14px";
  let extra=[];
  if(kart){const sel=el("select",{ariaLabel:"Pista",style:"width:100%;font-size:18px;padding:12px"},el("option",{value:-1,textContent:"🎲 Pista surpresa"}),...pistasAbertas().map(f=>el("option",{value:f,textContent:FASES[f].nome})));sel.value=pistaRede;sel.onchange=()=>pistaRede=+sel.value;
   extra=[el("h2",{textContent:"Carro ou moto?"}),el("div",{style:"display:grid;grid-template-columns:1fr 1fr;gap:8px"},...[["carro","🏎️ Carro"],["moto","🏍️ Moto"]].map(([v,t])=>el("button",{textContent:t,className:(le("veiculo")||"carro")===v?"pri":"",onclick:()=>{guarda("veiculo",v);const y=scrollY;telaJogo();scrollTo(0,y)}}))),el("h2",{textContent:"Pista (vale a de quem cria a sala)"}),sel]}
  app.replaceChildren(...topo,...[aviso_&&el("p",{className:"warn",textContent:aviso_}),
   campo("Seu nome ou apelido",meuNome(),v=>guarda("perfil",{...(le("perfil")||{tipo:"dona"}),nome:v.slice(0,16)}),16),
   el("h2",{textContent:"Seu gatinho"}),
-  el("div",{className:"grade"},...cats.map(c=>{const cv=el("canvas",{width:110,height:110}),g=cv.getContext("2d");g.translate(52,58);gatinho(g,c,0);return el("button",{className:"card",style:meuGato===c.id?"border-color:#35d07f;border-width:4px;background:#1d5a3a":"",onclick:()=>{meuGato=c.id;aviso_="";const y=scrollY;telaJogo();scrollTo(0,y)}},cv,el("b",{textContent:c.nome}))})),
+  el("div",{className:"grade"},...cats.map(c=>{const cv=el("canvas",{width:110,height:110}),g=cv.getContext("2d");g.translate(52,58);gatinho(g,c,0);return el("button",{className:"card",style:meuGato===c.id?"border-color:#35d07f;border-width:4px;background:#1d5a3a":"",onclick:()=>{meuGato=c.id;guarda("meugato",c.id);aviso_="";const y=scrollY;telaJogo();scrollTo(0,y)}},cv,el("b",{textContent:c.nome}))})),
   ...extra,
-  el("h2",{textContent:"Jogar com"}),
-  ...amigos.map(a=>el("button",{className:"pri",textContent:"🎮 Entrar na sala de "+a,style:grande,onclick:()=>vai(a)})),
-  el("button",{className:amigos.length?"":"pri",textContent:"🏠 Criar minha sala",style:grande,onclick:()=>vai()}),
-  el("p",{className:"mut",textContent:(amigos.length?"Outra pessoa? ":"Vai entrar na sala de alguém? ")+"Escreva o nome dela uma vez e depois vira botão."}),
-  campo("Nome de quem criou a sala",amigoNovo,v=>amigoNovo=v,16),
-  el("button",{textContent:"Entrar",style:grande,onclick:entrar})].filter(Boolean))}
+  ...blocoAmigos(m,grande)].filter(Boolean))}
+// ---- quem está online e convites (só funciona com o app aberto nos dois celulares) ----
+const EU_ID="meusgatos-eu-";
+let presenca=null,meuId_="",vistos={},linhas=null,recado_="",ultimaRonda=0;
+const amigos_=()=>le("amigos")||[];
+const juntaAmigo=n=>guarda("amigos",[n,...amigos_().filter(x=>apelido(x)!==apelido(n))].slice(0,8));
+function ligarPresenca(){
+ const id=apelido(meuNome());if(!window.Peer||!le("online")||!id)return;
+ if(presenca&&!presenca.destroyed&&meuId_===id){if(presenca.disconnected)presenca.reconnect();return}
+ try{presenca?.destroy()}catch(e){}
+ try{presenca=new Peer(EU_ID+id,window.PEER_OPCOES)}catch(e){presenca=null;return}
+ meuId_=id;const p=presenca;
+ p.on("open",()=>{ultimaRonda=0;ronda()});
+ p.on("connection",c=>c.on("data",d=>recebe(c,d)));
+ p.on("error",e=>{if(e.type==="unavailable-id"&&presenca===p){try{p.destroy()}catch(_){}presenca=null}});}
+function ronda(){
+ if(!linhas?.isConnected||!presenca?.open||Date.now()-ultimaRonda<7000)return;ultimaRonda=Date.now();
+ for(const a of amigos_()){const k=apelido(a),c=presenca.connect(EU_ID+k,{reliable:true});if(!c)continue;let abriu=false;
+  c.on("open",()=>{abriu=true;vistos[k]=Date.now();pintaAmigos();setTimeout(()=>c.close(),800)});
+  setTimeout(()=>{if(!abriu){vistos[k]=0;pintaAmigos();try{c.close()}catch(e){}}},6000)}}
+function pintaAmigos(){
+ if(!linhas?.isConnected)return;const jogo=linhas.dataset.jogo;
+ linhas.replaceChildren(...[recado_&&el("p",{className:"warn",textContent:recado_}),...amigos_().map(a=>{const on=Date.now()-(vistos[apelido(a)]||0)<20000;
+  return el("div",{className:"card",style:"display:flex;align-items:center;gap:8px;margin-top:8px"},el("b",{textContent:(on?"🟢 ":"⚪ ")+a,style:"flex:1;text-align:left;font-size:18px"}),el("span",{className:"mut",textContent:on?"online":"fora"}),
+   el("button",{className:on?"pri":"",textContent:"Convidar",disabled:!on,onclick:()=>convidar(a,jogo)}),
+   el("button",{textContent:"✕",ariaLabel:"Remover "+a,onclick:()=>{guarda("amigos",amigos_().filter(x=>x!==a));pintaAmigos()}}))}),
+  !amigos_().length&&el("p",{className:"mut",textContent:"Adicione o apelido de quem vai jogar com você."})].filter(Boolean))}
+function blocoAmigos(jogo,grande){
+ guarda("online",true);if(meuGato)guarda("meugato",meuGato);
+ linhas=el("div",{});linhas.dataset.jogo=jogo;
+ const i=el("input",{value:amigoNovo,maxLength:16,placeholder:"Apelido do amigo",ariaLabel:"Apelido do amigo",style:"width:100%;font-size:19px;padding:12px;margin:6px 0"});i.oninput=()=>amigoNovo=i.value;
+ const junta=()=>{const a=amigoNovo.trim();if(!apelido(a)||apelido(a)===apelido(meuNome()))recado_="Escreva o apelido da outra pessoa (diferente do seu).";else{juntaAmigo(a);amigoNovo="";i.value="";recado_="";ultimaRonda=0}pintaAmigos();ronda()};
+ setTimeout(()=>{pintaAmigos();ligarPresenca();ronda()});
+ return[el("h2",{textContent:"Quem está online"}),el("p",{className:"mut",textContent:"A outra pessoa precisa estar com o app aberto e com o apelido dela escrito nesta tela pelo menos uma vez."}),linhas,i,el("button",{textContent:"➕ Adicionar amigo",style:grande,onclick:junta})]}
+function convidar(amigo,jogo){
+ const falha=t=>{recado_=t;pintaAmigos()};
+ if(!apelido(meuNome()))return falha("Escreva seu nome primeiro.");if(!meuGato)return falha("Escolha seu gatinho lá em cima.");
+ if(!presenca?.open)return falha("Conectando… tente de novo em alguns segundos.");
+ guarda("meugato",meuGato);const c=presenca.connect(EU_ID+apelido(amigo),{reliable:true});if(!c)return;let resposta=false;falha("📨 Convite enviado para "+amigo+"…");
+ c.on("open",()=>c.send({t:"convite",de:meuNome(),jogo}));
+ c.on("data",d=>{if(resposta||!d)return;resposta=true;
+  if(d.t!=="aceito")return falha(d.t==="ocupado"?amigo+" está em outra partida.":amigo+" não aceitou agora.");
+  recado_="";abrirSala(jogo);const sala=rede,t0=Date.now();
+  const espera=setInterval(()=>{if(rede!==sala||Date.now()-t0>20000)return clearInterval(espera);if(sala.estado==="pronta"){clearInterval(espera);c.send({t:"sala"});sala.estado="pronta";telaJogo()}},300)});
+ setTimeout(()=>{if(!resposta){resposta=true;falha(amigo+" não respondeu.")}},30000)}
+function recebe(c,d){
+ if(!d)return;
+ if(d.t==="sala"&&c.aceitei){const{de,jogo}=c.aceitei;c.aceitei=null;parar();aba="jogo";passo=2;modo=jogo;comGente="online";kartOnline=jogo==="corrida";meuGato=le("meugato")||cats[0].id;abrirSala(jogo,de);return}
+ if(d.t!=="convite"||!["trilha","ludo","damas","arena","corrida"].includes(d.jogo))return;
+ const de=String(d.de||"").slice(0,16);if(!apelido(de))return;
+ if(rede)return c.send({t:"ocupado"});
+ document.getElementById("convite")?.remove();
+ const nome=d.jogo==="corrida"?"Kart 🏎️":EXTRAS[d.jogo].nome,fecha=()=>cx.remove(),grande="font-size:19px;padding:14px 22px";
+ const cx=el("div",{id:"convite",style:"position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 12px);z-index:999;background:#14382a;border:3px solid #ffd166;border-radius:20px;padding:18px;text-align:center;box-shadow:0 10px 40px #000c"},
+  el("div",{style:"font-size:21px;font-weight:800",textContent:"🎮 "+de+" te chamou para jogar "+nome}),
+  el("div",{className:"row",style:"justify-content:center;margin-top:12px"},
+   el("button",{className:"pri",textContent:"Aceitar",style:grande,onclick:()=>{fecha();juntaAmigo(de);c.aceitei={de,jogo:d.jogo};c.send({t:"aceito"})}}),
+   el("button",{textContent:"Agora não",style:grande,onclick:()=>{fecha();c.send({t:"nao"})}})));
+ document.body.append(cx);som("miau");navigator.vibrate?.(200);setTimeout(fecha,30000)}
+setInterval(()=>{ligarPresenca();ronda();pintaAmigosSeParado()},3000);
+let amigosPintados="";
+function pintaAmigosSeParado(){const agora=amigos_().map(a=>Date.now()-(vistos[apelido(a)]||0)<20000).join();if(agora!==amigosPintados){amigosPintados=agora;pintaAmigos()}}
+
 const sorteio=()=>cats[Math.random()*cats.length|0];
 function iniciar(m,c,n,gente){parar();if(rede&&!gente)fecharRede();mesa=gente||null;gatoSel=c.id;jogando=true;nivelSel[m]=n;scrollTo(0,0);EXTRAS[m].rodar(c,n,(venceu,msg)=>fimFase(m,c,n,venceu,msg))}
 const cabeca=(texto,area)=>app.replaceChildren(...[el("button",{textContent:"← Sair",onclick:()=>{fecharRede();parar();telaJogo()}}),rede&&el("p",{style:"font-weight:800;margin:6px 0",textContent:"🌐 Você é "+mesa[rede.eu].nome+" · jogando com "+rede.nomes[1-rede.eu]+" ("+mesa[1-rede.eu].nome+")"}),el("p",{className:"mut",textContent:rede?texto.replace(/ Passem o celular[^.]*\./,"").replace(/Damas: .*?de cima para baixo\./,"Damas: suas peças ficam embaixo."):texto}),area].filter(Boolean));
