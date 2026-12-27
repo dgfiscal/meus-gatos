@@ -1069,10 +1069,11 @@ Object.assign(EXTRAS,{
  hotel:{nome:"🏨 Hotel dos Gatos",titulo:"Hotel dos Gatos 🏨",regra:"Nevasca! Conserte janela, porta e lareira, cuide dos hóspedes, enxote o Tinhoso e passe na fiscalização do Yoki.",semGato:true,rodar:jogoHotel}});
 
 // ---- Miaudoku: um gato por linha, coluna e cor, sem encostar ----
-const CORES_DOKU=["#ff9aa2","#ffd166","#8fd694","#7ec8ff","#c3a6ff","#ffb073","#6fd6cd","#f59fdc","#b9c46a"];
+const CORES_DOKU=["#ff9aa2","#ffd166","#8fd694","#7ec8ff","#c3a6ff","#ffb073","#6fd6cd","#f59fdc","#b9c46a","#c9a27e"];
 function sementeDoku(s){return()=>{s=(s+0x6D2B79F5)|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+let passosDoku=0;
 function outraSolucao(N,reg,sol){const col=[],usaC=[],usaR=[];
- const vai=l=>{if(l===N)return col.some((c,i)=>c!==sol[i])?col.slice():null;for(let c=0;c<N;c++){const r=reg[l*N+c];if(usaC[c]||usaR[r]||l&&Math.abs(col[l-1]-c)<2)continue;col[l]=c;usaC[c]=usaR[r]=1;const a=vai(l+1);usaC[c]=usaR[r]=0;if(a)return a}return null};
+ const vai=l=>{passosDoku++;if(l===N)return col.some((c,i)=>c!==sol[i])?col.slice():null;for(let c=0;c<N;c++){const r=reg[l*N+c];if(usaC[c]||usaR[r]||l&&Math.abs(col[l-1]-c)<2)continue;col[l]=c;usaC[c]=usaR[r]=1;const a=vai(l+1);usaC[c]=usaR[r]=0;if(a)return a}return null};
  return vai(0)}
 function fazDoku(N,semente){const rnd=sementeDoku(semente),mistura=a=>{for(let i=a.length-1;i>0;i--){const j=rnd()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
  const viz=i=>{const v=[];if(i>=N)v.push(i-N);if(i<N*(N-1))v.push(i+N);if(i%N)v.push(i-1);if(i%N<N-1)v.push(i+1);return v};
@@ -1088,14 +1089,21 @@ function fazDoku(N,semente){const rnd=sementeDoku(semente),mistura=a=>{for(let i
    if(!opc.length)break;const[i,r]=opc[rnd()*opc.length|0];reg[i]=r}
  }
  return null}
+// nas fases grandes escolhe, entre várias, a mais trabalhosa: sem cor de uma casa só e com mais becos sem saída
+function escolheDoku(N,n){
+ let melhor=null,nota=-1;const t0=Date.now();
+ for(let k=0,achadas=0;achadas<(N<7?1:14)&&(!melhor||Date.now()-t0<900);k++){const j=fazDoku(N,n*101+7+k*7919);if(!j)continue;achadas++;
+  const menor=Math.min(...Array.from({length:N},(_,r)=>j.reg.filter(v=>v===r).length));passosDoku=0;outraSolucao(N,j.reg,j.sol);
+  const v=Math.min(menor,3)*1e7+passosDoku;if(v>nota){nota=v;melhor=j}}
+ return melhor}
 function jogoDoku(c,n,fim){
- const cv=tela(),g=cv.getContext("2d"),N=n<3?5:n<7?6:n<12?7:n<17?8:9;
- let jogo=null;for(let k=0;!jogo;k++)jogo=fazDoku(N,n*101+7+k*7919);
+ const cv=tela(),g=cv.getContext("2d"),N=n<3?5:n<5?6:n<9?7:n<13?8:n<17?9:10,dificil=N>=7;
+ const jogo=escolheDoku(N,n);
  const{sol,reg}=jogo,L=344,q=L/N,X0=8,Y0=62,marca=Array(N*N).fill(0),feitos=[]; // 0 vazia, 1 X, 2 gato, 3 X do jogo, 4 errou
- const gatos=cats.slice(0,6);let vidas=3,dicas=3,tempo=0,arrasta=null,aviso="",avisoT=0,acabou=0;
+ const gatos=cats.slice(0,6);let vidas=3,dicas=dificil?1:3,tempo=0,arrasta=null,aviso="",avisoT=0,acabou=0;
  const casa=(x,y)=>{const c=Math.floor((x-X0)/q),l=Math.floor((y-Y0)/q);return c>=0&&c<N&&l>=0&&l<N?l*N+c:-1};
  const diz=s=>{aviso=s;avisoT=2.2};
- const acha=i=>{marca[i]=2;const l=i/N|0,c=i%N;for(let k=0;k<N*N;k++){const a=k/N|0,b=k%N;if(k!==i&&marca[k]!==2&&marca[k]!==4&&(a===l||b===c||reg[k]===reg[i]||Math.abs(a-l)<2&&Math.abs(b-c)<2))marca[k]=3}som("miau");
+ const acha=i=>{marca[i]=2;const l=i/N|0,c=i%N;for(let k=0;k<N*N&&!dificil;k++){const a=k/N|0,b=k%N;if(k!==i&&marca[k]!==2&&marca[k]!==4&&(a===l||b===c||reg[k]===reg[i]||Math.abs(a-l)<2&&Math.abs(b-c)<2))marca[k]=3}som("miau");
   if(marca.filter(m=>m===2).length===N)acabou=1.2};
  cv.onpointerdown=e=>{e.preventDefault();if(acabou)return;try{cv.setPointerCapture(e.pointerId)}catch(_){}const[x,y]=ponto(cv,e),i=casa(x,y);
   if(i>=0){arrasta={ini:i,ultima:i,andou:false};return}
@@ -1116,7 +1124,7 @@ function jogoDoku(c,n,fim){
  laco((dt,t)=>{if(!cv.isConnected)return false;avisoT-=dt;if(!acabou)tempo+=dt;
   g.clearRect(0,0,360,520);caixa(0,0,360,520,0,"#14201c");
   caixa(8,10,104,40,20,"#1f3a2e");txt("❤️".repeat(vidas)+"🖤".repeat(3-vidas),60,31,18);
-  txt(N+" × "+N,180,31,20,"#ffd166");
+  txt(N+" × "+N+(dificil?" 🔥":""),180,31,20,"#ffd166");
   caixa(248,10,104,40,20,"#1f3a2e");txt("⏱ "+(tempo/60|0)+":"+String(tempo%60|0).padStart(2,"0"),300,31,18);
   caixa(X0-5,Y0-5,L+10,L+10,12,"#f6efe2");
   for(let i=0;i<N*N;i++){const l=i/N|0,col=i%N,x=X0+col*q,y=Y0+l*q;caixa(x+1.5,y+1.5,q-3,q-3,q*.18,CORES_DOKU[reg[i]]);
